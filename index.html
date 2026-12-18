@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+index.html
+
+Purpose
+    Display page of the Chladni Plate Animator repository, for GitHub Pages or
+    for opening from the folder. A band across the top has the title, one
+    sentence and three buttons. Below it, an index on the left lists what can
+    be seen, and a viewer on the right shows the chosen item: the Animator
+    itself, the walkthrough movie, and short pages on how both were made.
+
+Files
+    site/site.css          styles
+    site/site.js           marks the item on show and moves the focus into the viewer
+    site/pages/            the short pages, written by site/make_pages.js from
+                           site/overview.md, the readme and the narration script
+
+Notes
+    Every item of the index is an ordinary link with the viewer as its target,
+    so the page works without the script. The layout follows the display page
+    of LectureWright.
+
+Author: drafted by Claude for Duncan Carlsmith, 2026-12-17.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chladni Plate Animator: nodes and antinodes of a driven plate</title>
+<meta name="description" content="The Chladni Plate Animator computes the vibration of a thin plate driven at one point and draws its nodes and antinodes. With a narrated walkthrough movie and a record of how the page and the movie were made.">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<a class="skip" href="#viewer">Skip to the viewer</a>
+<div class="frame">
+
+<header class="band">
+<div>
+<h1>Chladni Plate Animator</h1>
+<span class="copy">Copyright &copy; 2026 Duncan Carlsmith</span>
+</div>
+<p>A web page that computes the vibration of a plate driven at one point and draws its nodes and antinodes, with a narrated walkthrough movie and a record of how both were made.</p>
+<div class="buttons">
+<a class="main" id="b-animator" href="#animator">Open the Animator</a>
+<a id="b-movie" href="#movie">Watch the walkthrough</a>
+<a href="https://github.com/DuncanCarlsmith/ChladniPlateAnimator">Get the code</a>
+</div>
+</header>
+
+<nav class="index" id="index" aria-label="Contents">
+<h2>About</h2>
+<ul>
+<li><a id="overview" href="site/pages/overview.html" target="viewer">What it is</a></li>
+</ul>
+<h2>Try it</h2>
+<ul>
+<li><a id="animator" href="ChladniPlateAnimator.html" target="viewer">The Animator</a></li>
+</ul>
+<h2>Walkthrough</h2>
+<ul>
+<li><a id="movie" href="site/pages/movie.html" target="viewer">The movie</a></li>
+<li><a id="narration" href="site/pages/narration.html" target="viewer">Narration script</a></li>
+</ul>
+<h2>How it was made</h2>
+<ul>
+<li><a id="page" href="site/pages/page.html" target="viewer">The page</a></li>
+<li><a id="movie-making" href="site/pages/movie-making.html" target="viewer">The movie, step by step</a></li>
+<li><a id="requirements" href="site/pages/requirements.html" target="viewer">Programs and versions</a></li>
+<li><a id="contents" href="site/pages/contents.html" target="viewer">Contents of the folder</a></li>
+<li><a id="history" href="site/pages/history.html" target="viewer">History and acknowledgments</a></li>
+</ul>
+</nav>
+
+<main class="viewer">
+<div class="viewer-bar">
+<h2 id="viewer-title">What it is</h2>
+<a id="viewer-own" href="site/pages/overview.html" target="_blank" rel="noopener">Open this item in its own tab</a>
+</div>
+<iframe id="viewer" name="viewer" title="Viewer: the item chosen in the contents" src="site/pages/overview.html"></iframe>
+</main>
+
+</div>
+<script src="site/site.js"></script>
+<script>
+// The first two buttons of the band open items of the index.
+['b-animator', 'b-movie'].forEach(function (id) {
+  document.getElementById(id).addEventListener('click', function (event) {
+    event.preventDefault();
+    document.getElementById(this.getAttribute('href').slice(1)).click();
+  });
+});
+</script>
+</body>
+</html>

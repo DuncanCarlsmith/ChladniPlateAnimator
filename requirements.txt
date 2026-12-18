@@ -1,0 +1,7 @@
+# Python packages used by the programs in movie/ and tests/.
+# Tested with playwright 1.63.0, pillow 13.0.0, numpy 2.5.3, soundfile 0.14.0 and kokoro-onnx 0.6.1.
+playwright>=1.63
+pillow>=13.0
+numpy>=2.5
+soundfile>=0.14
+kokoro-onnx>=0.6.1

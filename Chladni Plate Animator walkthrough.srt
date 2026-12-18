@@ -1,0 +1,244 @@
+1
+00:00:00,400 --> 00:00:04,559
+Chladni figures are the patterns that sand forms on a vibrating plate.
+
+2
+00:00:04,559 --> 00:00:07,589
+The Chladni Plate Animator computes these patterns.
+
+3
+00:00:08,800 --> 00:00:14,862
+A thin metal plate shaken at a steady frequency does not have the same displacement everywhere.
+
+4
+00:00:14,862 --> 00:00:18,116
+Along certain lines the plate stays nearly at rest.
+
+5
+00:00:18,116 --> 00:00:19,775
+These are the nodal lines.
+
+6
+00:00:19,775 --> 00:00:22,837
+Sand sprinkled on the plate collects along them.
+
+7
+00:00:24,033 --> 00:00:26,489
+A plate has many natural frequencies.
+
+8
+00:00:26,489 --> 00:00:31,003
+Each natural frequency has its own pattern of motion, called a mode.
+
+9
+00:00:31,003 --> 00:00:34,853
+A plate driven near a natural frequency responds strongly.
+
+10
+00:00:34,853 --> 00:00:36,048
+This is resonance.
+
+11
+00:00:36,048 --> 00:00:38,903
+The pattern at each resonance is different.
+
+12
+00:00:40,100 --> 00:00:42,825
+The place where the plate is driven matters.
+
+13
+00:00:42,825 --> 00:00:46,788
+A force can excite a mode only at a place where that mode moves.
+
+14
+00:00:46,788 --> 00:00:50,937
+A force applied on a nodal line of a mode leaves that mode at rest.
+
+15
+00:00:52,133 --> 00:00:57,630
+The page computes the modes of a plate and the response of the plate to a force at one point.
+
+16
+00:00:57,630 --> 00:01:00,349
+The controls are in the three rows at the top.
+
+17
+00:01:00,349 --> 00:01:01,827
+The plate is at the left.
+
+18
+00:01:01,827 --> 00:01:05,019
+The response plot and the mode chart are at the right.
+
+19
+00:01:06,233 --> 00:01:12,657
+The outline menu has a circle, an ellipse, a square, a rectangle, a triangle, and a regular polygon.
+
+20
+00:01:12,657 --> 00:01:17,668
+After each choice the page computes the modes again in a fraction of a second.
+
+21
+00:01:18,867 --> 00:01:25,033
+For the ellipse and the rectangle, an aspect ratio box appears beside the outline menu.
+
+22
+00:01:25,033 --> 00:01:31,341
+The aspect ratio is the short dimension divided by the long dimension, between 0.4 and 1.
+
+23
+00:01:31,341 --> 00:01:35,523
+To change it, click the box, type a value, and press Enter.
+
+24
+00:01:35,523 --> 00:01:40,413
+The arrows at the right of the box change the value in steps of 0.05.
+
+25
+00:01:42,267 --> 00:01:46,786
+For the regular polygon, a sides box appears beside the outline menu.
+
+26
+00:01:46,786 --> 00:01:52,615
+To change the number of sides, click the box, type a number from 5 to 8, and press Enter.
+
+27
+00:01:52,615 --> 00:01:57,200
+With the arrows at the right of the box, one side is added or removed.
+
+28
+00:01:58,600 --> 00:02:02,606
+The edge menu has three conditions for the edge of the plate.
+
+29
+00:02:02,606 --> 00:02:03,985
+A free edge can move.
+
+30
+00:02:03,985 --> 00:02:07,071
+A supported edge is held in place and can tilt.
+
+31
+00:02:07,071 --> 00:02:10,223
+A clamped edge is held in place and cannot tilt.
+
+32
+00:02:10,223 --> 00:02:12,061
+A held edge is a nodal line.
+
+33
+00:02:13,833 --> 00:02:19,019
+The driving frequency is set with the slider, between 20 and 1500 hertz.
+
+34
+00:02:19,019 --> 00:02:23,412
+A frequency can also be typed into the box beside the slider.
+
+35
+00:02:24,900 --> 00:02:32,657
+Press Next resonance or Previous resonance to move the driving frequency to the nearest natural frequency above or below.
+
+36
+00:02:32,657 --> 00:02:37,401
+The page passes over the modes that the present drive point cannot excite.
+
+37
+00:02:38,600 --> 00:02:42,693
+Drag on the plate to move the drive point, which is drawn as a ring.
+
+38
+00:02:42,693 --> 00:02:47,448
+After a click on the plate, the arrow keys move the drive point in small steps.
+
+39
+00:02:47,448 --> 00:02:52,744
+The page prints the position in units of the half width of the plate and in centimeters.
+
+40
+00:02:53,933 --> 00:02:59,261
+Three buttons place the drive point at the center, at the middle of a side, or at a corner.
+
+41
+00:02:59,261 --> 00:03:01,545
+A force at a held edge excites nothing.
+
+42
+00:03:01,545 --> 00:03:09,976
+With a supported or clamped edge, the drive point cannot be moved closer to the edge than a short distance, and the last two buttons are hidden.
+
+43
+00:03:11,433 --> 00:03:16,194
+The upper plot is the displacement of the drive point at each driving frequency.
+
+44
+00:03:16,194 --> 00:03:19,587
+A triangle sits above the plot at each natural frequency.
+
+45
+00:03:19,587 --> 00:03:25,895
+The triangle is filled for a mode that moves at the drive point and open for a mode that is at rest there.
+
+46
+00:03:25,895 --> 00:03:28,692
+Click on the plot to set the driving frequency.
+
+47
+00:03:29,900 --> 00:03:32,503
+The lower chart has one bar for each mode.
+
+48
+00:03:32,503 --> 00:03:39,196
+The height of a bar is the amplitude of that mode at the present driving frequency, relative to the largest.
+
+49
+00:03:39,196 --> 00:03:42,295
+The three largest modes are drawn below the chart.
+
+50
+00:03:43,500 --> 00:03:45,706
+The Show control has three settings.
+
+51
+00:03:45,706 --> 00:03:47,667
+Nodes are drawn in a sand color.
+
+52
+00:03:47,667 --> 00:03:52,630
+Antinodes are the regions where the plate moves most, and they are drawn in blue.
+
+53
+00:03:52,630 --> 00:03:55,020
+With the third setting, both are drawn.
+
+54
+00:03:56,233 --> 00:04:00,199
+Press the Sound button to start a tone at the driving frequency.
+
+55
+00:04:00,199 --> 00:04:03,484
+The pitch rises and falls with the driving frequency.
+
+56
+00:04:03,484 --> 00:04:05,343
+A second press stops the tone.
+
+57
+00:04:10,300 --> 00:04:14,849
+Press the question mark button at the upper right to open the information pane.
+
+58
+00:04:14,849 --> 00:04:23,773
+The pane has an introduction, a list of the controls and the displays, a description of the physics, and an account of the way the sand patterns are drawn.
+
+59
+00:04:23,773 --> 00:04:25,788
+Press Close to return to the plate.
+
+60
+00:04:27,000 --> 00:04:33,257
+On a circular plate, the nodal lines rotate about the center as the drive point is moved around it.
+
+61
+00:04:33,257 --> 00:04:37,112
+Other outlines and other edge conditions have other patterns.
+

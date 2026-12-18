@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- A short page of the Chladni Plate Animator display page, shown in the viewer of index.html.
+     Written by site/make_pages.js; change the source text, not this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contents of the folder | Chladni Plate Animator</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body class="page">
+<main>
+<h1>Contents of the folder</h1>
+<ul>
+<li><code>ChladniPlateAnimator.html</code>. The page, in one file. Open the file in a web browser. No other file and no network connection is needed, except that the two fonts of the page are loaded from Google Fonts when a connection is present.
+</li>
+<li><code>Chladni Plate Animator walkthrough.mp4</code>. The movie, 1920 by 1080 pixels, 30 frames per second.
+</li>
+<li><code>Chladni Plate Animator walkthrough.srt</code>. The captions of the movie.
+</li>
+<li><code>ChladniPlateAnimator_readme.md</code>. This file.
+</li>
+<li><code>README.md</code>. A short description for the first page of the repository.
+</li>
+<li><code>index.html</code> and <code>site/</code>. The display page of the repository and its styles, script, and short pages. The program <code>site/make_pages.js</code> writes the short pages from this readme.
+</li>
+<li><code>source/</code>. The files from which the page is built.
+</li>
+<li><code>tests/</code>. The checks of the solver and of the page, with their results.
+</li>
+<li><code>movie/</code>. The narration script, the three programs that make the movie, the sound file of each scene, and the list of frames.
+</li>
+<li><code>LICENSE</code> and <code>NOTICE.md</code>. The licenses.
+</li>
+<li><code>requirements.txt</code>. The Python packages.
+</li></ul>
+<p>In a full run, the movie programs create three more folders inside <code>movie/</code>. They are <code>voice_models/</code> (the speech model, 354 MB), <code>frames/</code> (the frames of the movie, about 370 MB), and <code>build/</code> (the encoded scenes and the sound track, about 60 MB). The two test commands under Capture create the folders <code>frames_probe/</code> and <code>frames_partial/</code>. All five folders are named in the file <code>.gitignore</code> and are not in the repository.</p>
+</main>
+</body>
+</html>

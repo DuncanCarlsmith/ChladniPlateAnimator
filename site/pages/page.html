@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- A short page of the Chladni Plate Animator display page, shown in the viewer of index.html.
+     Written by site/make_pages.js; change the source text, not this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the page was made | Chladni Plate Animator</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body class="page">
+<main>
+<h1>How the page was made</h1>
+<h2>Method</h2>
+<p>The plate is a thin elastic plate in <a href="https://en.wikipedia.org/wiki/Kirchhoff%E2%80%93Love_plate_theory" target="_blank" rel="noopener">Kirchhoff-Love plate theory</a>. The modes are computed by the <a href="https://en.wikipedia.org/wiki/Rayleigh%E2%80%93Ritz_method" target="_blank" rel="noopener">Rayleigh-Ritz method</a>. The displacement is a sum of 120 trial functions. Each trial function is a product of two Legendre polynomials of total degree 14 or less, in coordinates that run from -1 to 1 across the bounding box of the outline. For a supported edge each product is multiplied by a polynomial f that is zero on the edge, and for a clamped edge by the square of f.</p>
+<p>The kinetic energy of the sum is a quadratic form with a mass matrix, and the bending energy is a quadratic form with a stiffness matrix. The two matrices are integrated over the plate by Gauss-Legendre quadrature, on triangles for a polygon and in polar coordinates for an ellipse. The generalized eigenvalue problem of the two matrices is reduced to an ordinary one with the eigenvectors of the mass matrix, and solved by Jacobi rotations. The frequency parameter of a mode is its angular frequency multiplied by a^2 sqrt(rho h / D), a pure number, where a is the scale length, rho the density, h the thickness, and D the bending stiffness. Each eigenvalue is the square of a frequency parameter.</p>
+<p>The steady response to a point force is a sum over the modes with one damping ratio for all modes. The information pane of the page has the formulas.</p>
+<p>The page does not simulate sand. The node color is drawn where the squared magnitude of the displacement is less than about one tenth of its average over the plate, and the antinode color where it is more than about twice the average.</p>
+<h2>Source files</h2>
+<ul>
+<li><code>source/solver.js</code>. The plate solver, with no dependence on the browser, so that Node.js can run it in the checks. Its numerical settings are in the table <code>SOLVER</code> at the top of the file.
+<ul>
+<li><code>gaussLegendre</code> returns quadrature nodes and weights.
+</li>
+<li><code>legendreAt</code> evaluates the orthonormal Legendre polynomials and two derivatives at a point.
+</li>
+<li><code>jacobiEigen</code> diagonalizes a symmetric matrix.
+</li>
+<li><code>makeShape</code> returns the corners, the bounding box, the inward normals, and the area of an outline.
+</li>
+<li><code>edgeFunction</code> evaluates the polynomial f and its derivatives.
+</li>
+<li><code>insideMeasure</code> returns a number that is positive inside the outline.
+</li>
+<li><code>clampToShape</code> moves a point to the nearest place inside the outline.
+</li>
+<li><code>shapeQuadrature</code> returns integration points and weights for an outline.
+</li>
+<li><code>basisAt</code> evaluates every trial function and its second derivatives at a point.
+</li>
+<li><code>solvePlate</code> assembles the matrices and returns the eigenvalues and the modes.
+</li>
+<li><code>evaluateOnGrid</code> evaluates the modes on the grid of the plate picture.
+</li>
+<li><code>modesAtPoint</code> evaluates the modes at the drive point.
+</li>
+<li><code>drivenAmplitudes</code> returns the complex amplitude of each mode under the point force.
+</li></ul>
+</li>
+<li><code>source/template.html</code>. The markup, the styles, and the page script. The physical constants and the settings of the calculation and of the pictures are named in the table <code>PARAMS</code> at the top of the script. Pixel dimensions of the drawings are written in the drawing functions. The function <code>setup</code> recomputes the modes, <code>updateDrivePoint</code> recomputes the quantities that depend on the drive point, and <code>render</code> redraws the three pictures. The functions <code>drawPlate</code>, <code>drawResponse</code>, and <code>drawBars</code> draw on three canvas elements. The functions <code>setFrequency</code>, <code>setDrive</code>, and <code>toggleSound</code> are called from the controls, and the capture program of the movie calls the first two.
+</li>
+<li><code>source/info.md</code>. The text of the information pane, in a small subset of Markdown.
+</li>
+<li><code>source/build.js</code>. The build program. It converts <code>info.md</code> to HTML, adds a section on the present plate that the page fills in, places the solver and the converted text at two markers in the template, and writes <code>ChladniPlateAnimator.html</code>.
+</li></ul>
+<p>The page is built with this command, run from the folder that holds this readme.</p>
+<pre><code>node source/build.js</code></pre>
+<p>The page script ends with a call that mentions <code>window.claude</code>. The page was developed as an artifact in the Claude application, where that object restores the settings of the page after a reload. In an ordinary browser the object is absent and the call starts the page with its default settings.</p>
+<h2>Checks of the page</h2>
+<p>The program <code>tests/test_solver.js</code> computes frequency parameters at polynomial degree 14 and compares them with reference values. It writes its output to <code>tests/test_results.txt</code>. A case passes if the largest relative difference is below 0.2 percent, and the program ends with a nonzero exit status if a case fails. The largest relative difference in each case is in the table.</p>
+<table><thead><tr><th scope="col">Case</th><th scope="col">Modes compared</th><th scope="col">Largest relative difference</th></tr></thead><tbody>
+<tr><td>Free square, Poisson ratio 0.3</td><td>7</td><td>0.002 percent</td></tr>
+<tr><td>Supported rectangle, aspect ratio 0.6</td><td>8</td><td>0.000 percent</td></tr>
+<tr><td>Clamped circle</td><td>6</td><td>0.002 percent</td></tr>
+<tr><td>Free circle, Poisson ratio 0.3</td><td>9</td><td>0.006 percent</td></tr>
+<tr><td>Clamped square</td><td>4</td><td>0.001 percent</td></tr>
+<tr><td>Supported equilateral triangle</td><td>1</td><td>0.000 percent</td></tr>
+</tbody></table>
+<p>The published values for plates with a free edge are for a Poisson ratio of 0.3, so the test program uses that value in those cases. The page uses 0.33.</p>
+<p>The reference values of the supported rectangle and of the supported triangle follow from exact formulas, which are in the comments of the test program. Claude recalled the other reference values from the literature and did not look them up again, so they are not an independent verification until a reader has compared them with a printed source.</p>
+<p>No reference values were available for five more cases, the free and clamped triangle, the free and clamped hexagon, and the supported ellipse. The program ran these cases to completion, and their frequency parameters are in <code>tests/test_results.txt</code>. Their accuracy was not tested.</p>
+<p>The program <code>tests/page_check.py</code> opens the page in Chrome, opens and closes the information pane, changes the aspect ratio and the number of sides, saves three screenshots in the folder <code>tests/</code>, and prints any error message of the page script. No error message was printed.</p>
+<pre><code>node tests/test_solver.js
+python3 tests/page_check.py</code></pre>
+</main>
+</body>
+</html>

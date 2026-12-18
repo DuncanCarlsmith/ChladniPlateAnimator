@@ -1,0 +1,116 @@
+[
+ {
+  "title": "Scene 1. Chladni figures",
+  "narration": "Chladni figures are the patterns that sand forms on a vibrating plate. The Chladni Plate Animator computes these patterns.",
+  "seconds": 7.189333333333333,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 2. Nodal lines",
+  "narration": "A thin metal plate shaken at a steady frequency does not have the same displacement everywhere. Along certain lines the plate stays nearly at rest. These are the nodal lines. Sand sprinkled on the plate collects along them.",
+  "seconds": 14.037333333333333,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 3. Modes and resonance",
+  "narration": "A plate has many natural frequencies. Each natural frequency has its own pattern of motion, called a mode. A plate driven near a natural frequency responds strongly. This is resonance. The pattern at each resonance is different.",
+  "seconds": 14.869333333333334,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 4. Drive point",
+  "narration": "The place where the plate is driven matters. A force can excite a mode only at a place where that mode moves. A force applied on a nodal line of a mode leaves that mode at rest.",
+  "seconds": 10.837333333333333,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 5. Layout of the page",
+  "narration": "The page computes the modes of a plate and the response of the plate to a force at one point. The controls are in the three rows at the top. The plate is at the left. The response plot and the mode chart are at the right.",
+  "seconds": 12.885333333333334,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 6. Outline menu",
+  "narration": "The outline menu has a circle, an ellipse, a square, a rectangle, a triangle, and a regular polygon. After each choice the page computes the modes again in a fraction of a second.",
+  "seconds": 11.434666666666667,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 7. Aspect ratio",
+  "narration": "For the ellipse and the rectangle, an aspect ratio box appears beside the outline menu. The aspect ratio is the short dimension divided by the long dimension, between 0.4 and 1. To change it, click the box, type a value, and press Enter. The arrows at the right of the box change the value in steps of 0.05.",
+  "seconds": 21.546666666666667,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 8. Number of sides",
+  "narration": "For the regular polygon, a sides box appears beside the outline menu. To change the number of sides, click the box, type a number from 5 to 8, and press Enter. With the arrows at the right of the box, one side is added or removed.",
+  "seconds": 14.933333333333334,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 9. Edge menu",
+  "narration": "The edge menu has three conditions for the edge of the plate. A free edge can move. A supported edge is held in place and can tilt. A clamped edge is held in place and cannot tilt. A held edge is a nodal line.",
+  "seconds": 13.461333333333334,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 10. Driving frequency",
+  "narration": "The driving frequency is set with the slider, between 20 and 1500 hertz. A frequency can also be typed into the box beside the slider.",
+  "seconds": 9.578666666666667,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 11. Resonance buttons",
+  "narration": "Press Next resonance or Previous resonance to move the driving frequency to the nearest natural frequency above or below. The page passes over the modes that the present drive point cannot excite.",
+  "seconds": 12.501333333333333,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 12. Drive point",
+  "narration": "Drag on the plate to move the drive point, which is drawn as a ring. After a click on the plate, the arrow keys move the drive point in small steps. The page prints the position in units of the half width of the plate and in centimeters.",
+  "seconds": 14.144,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 13. Position buttons",
+  "narration": "Three buttons place the drive point at the center, at the middle of a side, or at a corner. A force at a held edge excites nothing. With a supported or clamped edge, the drive point cannot be moved closer to the edge than a short distance, and the last two buttons are hidden.",
+  "seconds": 16.042666666666666,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 14. Response plot",
+  "narration": "The upper plot is the displacement of the drive point at each driving frequency. A triangle sits above the plot at each natural frequency. The triangle is filled for a mode that moves at the drive point and open for a mode that is at rest there. Click on the plot to set the driving frequency.",
+  "seconds": 17.258666666666667,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 15. Mode chart",
+  "narration": "The lower chart has one bar for each mode. The height of a bar is the amplitude of that mode at the present driving frequency, relative to the largest. The three largest modes are drawn below the chart.",
+  "seconds": 12.394666666666666,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 16. Show control",
+  "narration": "The Show control has three settings. Nodes are drawn in a sand color. Antinodes are the regions where the plate moves most, and they are drawn in blue. With the third setting, both are drawn.",
+  "seconds": 11.52,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 17. Sound button",
+  "narration": "Press the Sound button to start a tone at the driving frequency. The pitch rises and falls with the driving frequency. A second press stops the tone.",
+  "seconds": 9.109333333333334,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 18. Information pane",
+  "narration": "Press the question mark button at the upper right to open the information pane. The pane has an introduction, a list of the controls and the displays, a description of the physics, and an account of the way the sand patterns are drawn. Press Close to return to the plate.",
+  "seconds": 15.488,
+  "rate": 24000
+ },
+ {
+  "title": "Scene 19. Other outlines",
+  "narration": "On a circular plate, the nodal lines rotate about the center as the drive point is moved around it. Other outlines and other edge conditions have other patterns.",
+  "seconds": 10.112,
+  "rate": 24000
+ }
+]

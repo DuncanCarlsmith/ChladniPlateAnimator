@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- A short page of the Chladni Plate Animator display page, shown in the viewer of index.html.
+     Written by site/make_pages.js; change the source text, not this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narration script | Chladni Plate Animator</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body class="page">
+<main>
+<h1>Chladni Plate Animator walkthrough, narration script, draft 3</h1>
+<p>The voice is Kokoro af_heart. Scenes 1 to 4 are the physics. In scenes 5 to 18 every control of the page is demonstrated, one control in each scene. Each scene has the picture first and the narration second. Only the narration is spoken.</p>
+<p>In every scene the whole page is in view at the left of the frame. The panel at the right of the frame has the name of the scene and a magnified view of the part of the page in use.</p>
+<h2>Scene 1. Chladni figures</h2>
+<p>Picture. Title card with the words Chladni Plate Animator, then the whole page with the square plate, free edge, driven at a corner at 445.6 Hz.</p>
+<p>Narration. Chladni figures are the patterns that sand forms on a vibrating plate. The Chladni Plate Animator computes these patterns.</p>
+<h2>Scene 2. Nodal lines</h2>
+<p>Picture. The plate is magnified. The pointer traces one nodal line.</p>
+<p>Narration. A thin metal plate shaken at a steady frequency does not have the same displacement everywhere. Along certain lines the plate stays nearly at rest. These are the nodal lines. Sand sprinkled on the plate collects along them.</p>
+<h2>Scene 3. Modes and resonance</h2>
+<p>Picture. Next resonance is pressed five times. The frequency line moves from peak to peak on the response plot and the pattern changes each time. The response plot is magnified.</p>
+<p>Narration. A plate has many natural frequencies. Each natural frequency has its own pattern of motion, called a mode. A plate driven near a natural frequency responds strongly. This is resonance. The pattern at each resonance is different.</p>
+<h2>Scene 4. Drive point</h2>
+<p>Picture. The drive point is dragged from the corner to the center of the square. Most of the triangles above the response plot change from filled to open, and the pattern changes. The plate is magnified.</p>
+<p>Narration. The place where the plate is driven matters. A force can excite a mode only at a place where that mode moves. A force applied on a nodal line of a mode leaves that mode at rest.</p>
+<h2>Scene 5. Layout of the page</h2>
+<p>Picture. A frame is drawn in turn around the control panel, the plate, the response plot, and the mode chart. The framed part is magnified.</p>
+<p>Narration. The page computes the modes of a plate and the response of the plate to a force at one point. The controls are in the three rows at the top. The plate is at the left. The response plot and the mode chart are at the right.</p>
+<h2>Scene 6. Outline menu</h2>
+<p>Picture. The outline menu is clicked. Circle, ellipse, square, rectangle, triangle, and regular polygon are chosen in turn, with a pause on each plate. The first row of controls is magnified.</p>
+<p>Narration. The outline menu has a circle, an ellipse, a square, a rectangle, a triangle, and a regular polygon. After each choice the page computes the modes again in a fraction of a second.</p>
+<h2>Scene 7. Aspect ratio</h2>
+<p>Picture. The ellipse is chosen and the aspect ratio box appears. The box is clicked, 0.9 is typed, and Enter is pressed. The ellipse becomes nearly round. The lower arrow of the box is then clicked several times and the ellipse becomes narrow. The box is magnified.</p>
+<p>Narration. For the ellipse and the rectangle, an aspect ratio box appears beside the outline menu. The aspect ratio is the short dimension divided by the long dimension, between 0.4 and 1. To change it, click the box, type a value, and press Enter. The arrows at the right of the box change the value in steps of 0.05.</p>
+<h2>Scene 8. Number of sides</h2>
+<p>Picture. The regular polygon is chosen and the sides box appears. The box is clicked, 5 is typed, and Enter is pressed. The upper arrow of the box is then clicked three times, and the plate has 6, 7, and 8 sides in turn. The box is magnified.</p>
+<p>Narration. For the regular polygon, a sides box appears beside the outline menu. To change the number of sides, click the box, type a number from 5 to 8, and press Enter. With the arrows at the right of the box, one side is added or removed.</p>
+<h2>Scene 9. Edge menu</h2>
+<p>Picture. Square plate driven near the center. The edge menu is set to free, then supported, then clamped. Next resonance is pressed once after each choice. The first row of controls is magnified.</p>
+<p>Narration. The edge menu has three conditions for the edge of the plate. A free edge can move. A supported edge is held in place and can tilt. A clamped edge is held in place and cannot tilt. A held edge is a nodal line.</p>
+<h2>Scene 10. Driving frequency</h2>
+<p>Picture. Square plate, free edge. The slider is dragged slowly from 300 Hz to 500 Hz and the pattern changes continuously. Then 650 is typed into the box. The second row of controls is magnified.</p>
+<p>Narration. The driving frequency is set with the slider, between 20 and 1500 hertz. A frequency can also be typed into the box beside the slider.</p>
+<h2>Scene 11. Resonance buttons</h2>
+<p>Picture. Next resonance is pressed three times, then Previous resonance twice. The frequency line lands on a peak each time. The two buttons are magnified.</p>
+<p>Narration. Press Next resonance or Previous resonance to move the driving frequency to the nearest natural frequency above or below. The page passes over the modes that the present drive point cannot excite.</p>
+<h2>Scene 12. Drive point</h2>
+<p>Picture. The ring marker is dragged across the plate. Then the arrow keys move the marker in four directions. The position readout is magnified.</p>
+<p>Narration. Drag on the plate to move the drive point, which is drawn as a ring. After a click on the plate, the arrow keys move the drive point in small steps. The page prints the position in units of the half width of the plate and in centimeters.</p>
+<h2>Scene 13. Position buttons</h2>
+<p>Picture. Center, Middle of a side, and Corner are pressed in turn. The drive point is returned to the center, the edge menu is set to clamped, and the last two buttons disappear. The drive point is then dragged toward the edge and stops short of it. The third row of controls is magnified.</p>
+<p>Narration. Three buttons place the drive point at the center, at the middle of a side, or at a corner. A force at a held edge excites nothing. With a supported or clamped edge, the drive point cannot be moved closer to the edge than a short distance, and the last two buttons are hidden.</p>
+<h2>Scene 14. Response plot</h2>
+<p>Picture. The response plot is magnified. The pointer rests on a filled triangle, then on an open triangle, then clicks on a peak.</p>
+<p>Narration. The upper plot is the displacement of the drive point at each driving frequency. A triangle sits above the plot at each natural frequency. The triangle is filled for a mode that moves at the drive point and open for a mode that is at rest there. Click on the plot to set the driving frequency.</p>
+<h2>Scene 15. Mode chart</h2>
+<p>Picture. The mode chart is magnified, at a resonance and then between two resonances.</p>
+<p>Narration. The lower chart has one bar for each mode. The height of a bar is the amplitude of that mode at the present driving frequency, relative to the largest. The three largest modes are drawn below the chart.</p>
+<h2>Scene 16. Show control</h2>
+<p>Picture. The Show control is set to nodes, then antinodes, then both, with a pause on each. The plate is magnified.</p>
+<p>Narration. The Show control has three settings. Nodes are drawn in a sand color. Antinodes are the regions where the plate moves most, and they are drawn in blue. With the third setting, both are drawn.</p>
+<h2>Scene 17. Sound button</h2>
+<p>Picture. The Sound button is pressed. The tone is heard under the narration while the slider is raised and then while Next resonance is pressed. The button is pressed again and the tone stops. The button is magnified.</p>
+<p>Narration. Press the Sound button to start a tone at the driving frequency. The pitch rises and falls with the driving frequency. A second press stops the tone.</p>
+<h2>Scene 18. Information pane</h2>
+<p>Picture. The question mark button is pressed and the information pane is opened. The text of the pane is scrolled slowly to its end. Close is pressed.</p>
+<p>Narration. Press the question mark button at the upper right to open the information pane. The pane has an introduction, a list of the controls and the displays, a description of the physics, and an account of the way the sand patterns are drawn. Press Close to return to the plate.</p>
+<h2>Scene 19. Other outlines</h2>
+<p>Picture. Circular plate, free edge, at a resonance. The drive point is dragged in a circle around the center, and the nodal lines rotate about the center with it. Then four patterns in turn, on the triangle, the hexagon, the ellipse, and the rectangle. Title card.</p>
+<p>Narration. On a circular plate, the nodal lines rotate about the center as the drive point is moved around it. Other outlines and other edge conditions have other patterns.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Intermediate results of the movie programs, recreated by running them
+movie/frames/
+movie/frames_probe/
+movie/frames_partial/
+movie/shots_partial.json
+movie/tone_partial.json
+movie/build/
+movie/voice_models/
+# Python and system files
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+# Backups and earlier versions kept in the working folder
+backups/
+_to_delete/
+Chladni driven plate*
+voice sample *.mp3

@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chladni Plate Animator</title>
+<meta name="claude:search" content="Chladni Plate Animator: an interactive physics page for a vibrating Chladni plate. The viewer chooses the outline (circle, ellipse, square, rectangle, triangle, polygon) and the edge condition (free, supported, clamped), drags the drive point over the plate and sets the driving frequency, and the page redraws the nodes and antinodes, the response curve and a bar chart of mode amplitudes. A question mark button opens a pane that describes the controls and the physics. Also called a Chladni figure simulator or plate vibration mode explorer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout idea: plate on the left at full height, two stacked charts on the right, one control strip above. */
+:root{--bg:#f4f5f7;--panel:#ffffff;--ink:#1b2230;--muted:#5d6878;--line:#d5dae2;--accent:#c2410c;--series:#1f5fa8;--plate:#14171d;--sand:#efe3c2;--powder:#6fc3ee;--up:#b23a2f;--down:#2b62a8;
+--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151b;--panel:#1b2029;--ink:#e6e9ef;--muted:#9aa5b5;--line:#343c4a;--accent:#fb923c;--series:#7db4f0;--up:#e07a6e;--down:#74a6e6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151b;--panel:#1b2029;--ink:#e6e9ef;--muted:#9aa5b5;--line:#343c4a;--accent:#fb923c;--series:#7db4f0;--up:#e07a6e;--down:#74a6e6}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+h1,h2{text-wrap:balance;margin:0}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header h1{font-size:24px;font-weight:600}
+.copy{margin:2px 0 0;color:var(--muted);font-size:14px}
+#helpBtn{width:36px;height:36px;border-radius:50%;padding:0;font-size:19px;font-weight:600;flex:none}
+.tag{display:inline-block;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:8px;color:var(--muted);vertical-align:middle}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Chladni Plate Animator</h1>
+    <p class="copy">Copyright &copy; 2026 Duncan Carlsmith</p>
+  </div>
+  <button id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="helpPane" aria-label="Information about this page" title="Information">?</button>
+</header>
+
+<style>
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+#driveReadout{white-space:pre}
+.controls label{font-weight:500}
+.controls [role=radiogroup] label{font-weight:400;display:inline-flex;gap:4px;align-items:center}
+.controls input[type=radio]{accent-color:var(--accent)}
+.freq{display:flex;align-items:center;gap:10px;flex:1 1 420px;min-width:0}
+.freq input[type=range]{flex:1 1 auto;min-width:120px;accent-color:var(--accent)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input[type=number]{font:inherit;font-family:var(--mono);width:8.5ch;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+#aspectNum,#sidesNum{width:6.5ch}
+button{font:inherit;padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<section class="controls" aria-label="Controls">
+  <div class="row">
+    <div class="group">
+      <label for="shapeSel">Outline</label>
+      <select id="shapeSel">
+        <option value="circle">circle</option><option value="ellipse">ellipse</option><option value="square" selected>square</option>
+        <option value="rectangle">rectangle</option><option value="triangle">triangle</option><option value="polygon">regular polygon</option>
+      </select>
+      <span id="aspectBox" hidden><label for="aspectNum">aspect ratio</label> <input id="aspectNum" type="number" min="0.4" max="1" step="0.05" value="0.6"></span>
+      <span id="sidesBox" hidden><label for="sidesNum">sides</label> <input id="sidesNum" type="number" min="5" max="8" step="1" value="6"></span>
+      <label for="edgeSel">Edge</label>
+      <select id="edgeSel"><option value="free" selected>free</option><option value="supported">supported</option><option value="clamped">clamped</option></select>
+    </div>
+    <div class="group" role="radiogroup" aria-label="Show on the plate">
+      <span>Show</span>
+      <label><input type="radio" name="show" id="showNodes" value="nodes" checked> nodes</label>
+      <label><input type="radio" name="show" id="showAntinodes" value="antinodes"> antinodes</label>
+      <label><input type="radio" name="show" id="showBoth" value="both"> both</label>
+    </div>
+    <div class="group">
+      <button id="soundBtn" type="button" aria-pressed="false">Sound: off</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="freq">
+      <label for="freqSlider">Driving frequency</label>
+      <input id="freqSlider" type="range" min="20" max="1500" step="0.1" value="400">
+      <input id="freqNumber" type="number" min="20" max="1500" step="0.1" value="400" aria-label="Driving frequency in hertz"> <span>Hz</span>
+    </div>
+    <div class="group">
+      <button id="prevRes" type="button">Previous resonance</button>
+      <button id="nextRes" type="button">Next resonance</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <span>Drive point <span class="num" id="driveReadout"></span></span>
+      <button id="toCenter" type="button">Center</button>
+      <button id="toEdge" type="button">Middle of a side</button>
+      <button id="toCorner" type="button">Corner</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.card h2{font-size:15px;font-weight:600;margin-bottom:8px}
+.plateBox{position:relative;width:100%;aspect-ratio:1/1;touch-action:none;cursor:crosshair}
+.plateBox canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:10px;border-radius:2px}
+.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.chart{width:100%;display:block}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.thumb{display:flex;gap:8px;align-items:center;font-size:13px}
+.thumb canvas{width:72px;height:72px;border:1px solid var(--line);border-radius:3px}
+.thumb b{font-weight:600}
+</style>
+<section class="main">
+  <div class="card">
+    <h2>Nodes and antinodes of the driven plate</h2>
+    <div class="plateBox" id="plateBox">
+      <canvas id="plate" tabindex="0" aria-label="Plate. Drag to move the drive point; arrow keys also move it."></canvas>
+    </div>
+    <div class="legend">
+      <span id="legNodes"><i class="sw" style="background:var(--sand)"></i>nodes (small displacement)</span>
+      <span id="legAnti"><i class="sw" style="background:var(--powder)"></i>antinodes (large displacement)</span>
+      <span><i class="sw" style="background:var(--plate);border:1px solid var(--line)"></i>rest of the plate</span>
+      <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--muted)" stroke-width="2"/></svg>edge of the plate</span>
+      <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="9" cy="9" r="1.6" fill="var(--accent)"/></svg>drive point</span>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="card">
+      <h2>Displacement of the drive point against driving frequency</h2>
+      <canvas class="chart" id="response" height="250"></canvas>
+      <div class="legend">
+        <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--series)" stroke-width="2"/></svg>response</span>
+        <span><svg width="12" height="10" aria-hidden="true"><path d="M1 1h10L6 9z" fill="var(--series)"/></svg>natural frequency, mode moves at the drive point</span>
+        <span><svg width="12" height="10" aria-hidden="true"><path d="M1.5 1.5h9L6 8.5z" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>natural frequency, mode does not move there</span>
+        <span><svg width="10" height="12" aria-hidden="true"><line x1="5" y1="0" x2="5" y2="12" stroke="var(--accent)" stroke-width="2"/></svg>driving frequency</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Amplitude of each mode at the driving frequency</h2>
+      <canvas class="chart" id="bars" height="190"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--series)"></i>mode amplitude</span>
+        <span><i class="sw" style="background:var(--accent)"></i>three largest elastic modes</span>
+        <span>R: the rigid motions combined (free edge only)</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--up)"></i>displaced up</span>
+        <span><i class="sw" style="background:var(--down)"></i>displaced down</span>
+        <span><i class="sw" style="background:#f2f2f2;border:1px solid var(--line)"></i>nodal lines</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#helpPane{width:min(780px,92vw);max-height:88vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);overflow:hidden}
+#helpPane::backdrop{background:rgba(10,14,22,.5)}
+.helpHead{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.helpHead h2{font-size:22px;font-weight:600}
+.helpBody{overflow-y:auto;max-height:calc(88vh - 84px);padding:2px 20px 20px}
+.helpBody h3{font-size:16px;font-weight:600;margin:18px 0 6px}
+.helpBody p{margin:0 0 9px;max-width:72ch}
+.helpBody ul{margin:0 0 9px;padding-left:20px;max-width:72ch}
+.helpBody li{margin-bottom:5px}
+.helpBody a{color:var(--series)}
+.eq{font-family:var(--mono);font-size:13.5px;margin:4px 0 10px 12px;overflow-x:auto;white-space:pre}
+</style>
+<dialog id="helpPane" aria-labelledby="helpTitle">
+  <div class="helpHead">
+    <div>
+      <h2 id="helpTitle">Chladni Plate Animator</h2>
+      <p class="copy">Copyright &copy; 2026 Duncan Carlsmith</p>
+    </div>
+    <button id="helpClose" type="button">Close</button>
+  </div>
+  <div class="helpBody" tabindex="0">
+<h3>Introduction</h3>
+<p>A <a href="https://en.wikipedia.org/wiki/Ernst_Chladni" target="_blank" rel="noopener">Chladni figure</a> is the pattern of sand on a vibrating plate. The Chladni Plate Animator computes the vibration of a thin aluminum plate that a driver shakes at one point at one frequency. The nodes, where the plate moves least, and the antinodes, where the plate moves most, are drawn on a picture of the plate. The outline of the plate, the condition at its edge, the drive point, and the driving frequency can be changed, and the pattern is redrawn at once.</p>
+<p>A plate has a set of natural frequencies. The pattern of motion at each natural frequency is called a mode. A plate driven near a natural frequency responds strongly, which is called a resonance.</p>
+<p>Lengths are given in units of the scale length a, which is 12 cm. The plate fits in a square of side 2 a. The plate is 1 mm thick.</p>
+<h3>Controls</h3>
+<ul>
+<li>Outline. The plate can be a circle, an ellipse, a square, a rectangle, a triangle, or a regular polygon.</li>
+<li>Aspect ratio. This box is present for the ellipse and the rectangle. The aspect ratio is the short dimension divided by the long dimension, between 0.4 and 1. Type a value and press Enter, or click the arrows at the right of the box.</li>
+<li>Sides. This box is present for the regular polygon. The number of sides is between 5 and 8. Type a value and press Enter, or click the arrows at the right of the box.</li>
+<li>Edge. A free edge can move and tilt. A supported edge is held in place and can tilt. A clamped edge is held in place and cannot tilt.</li>
+<li>Show. The nodes, the antinodes, or both are drawn on the plate picture.</li>
+<li>Sound. Press the button to start or stop a sine tone at the driving frequency. The tone is the sound of the driver. The sound of the plate is not computed.</li>
+<li>Driving frequency. Move the slider, or type a value between 20 and 1500 Hz in the box and press Enter.</li>
+<li>Previous resonance and Next resonance. Press Previous resonance to move the driving frequency to the nearest natural frequency below it, or Next resonance for the nearest above it. Modes that do not move at the drive point are passed over.</li>
+<li>Drive point. Drag on the plate to move the point where the force is applied. After a click on the plate, the arrow keys move the drive point in steps of 0.02 a. The position is printed in units of a and in centimeters.</li>
+<li>Center, Middle of a side, and Corner. Press a button to place the drive point at the named position. For the circle and the ellipse, the second button is named Edge and the third is absent. With a supported or clamped edge, the drive point cannot be moved closer to the edge than 0.04 a, and only the Center button is present, because a force applied at a held edge excites nothing.</li>
+<li>Response plot. Click on the plot to set the driving frequency.</li>
+<li>Question mark. This pane is opened with the question mark button. Press Close or the Escape key to return to the plate.</li>
+</ul>
+<h3>Displays</h3>
+<ul>
+<li>Plate. Nodes are drawn in a sand color and antinodes in blue. The ring is the drive point.</li>
+<li>Response plot. The curve is the magnitude of the displacement at the drive point for each driving frequency, relative to its largest value, on a logarithmic scale. A triangle sits above the plot at each natural frequency. The triangle is filled for a mode that moves at the drive point and open for a mode that is at rest there. The vertical line is the driving frequency.</li>
+<li>Mode chart. Each bar is the amplitude of one mode at the present driving frequency, relative to the largest. A plate with a free edge can also move and tilt as a rigid body without bending, and the bar R is the combined amplitude of these rigid motions. The three modes of largest amplitude are drawn below the chart, with red for displacement up and blue for displacement down.</li>
+</ul>
+<h3>Physics</h3>
+<p>The plate is treated as a thin elastic plate that bends without stretching, as in <a href="https://en.wikipedia.org/wiki/Kirchhoff%E2%80%93Love_plate_theory" target="_blank" rel="noopener">Kirchhoff-Love plate theory</a>.</p>
+<p>The page computes the modes by the <a href="https://en.wikipedia.org/wiki/Rayleigh%E2%80%93Ritz_method" target="_blank" rel="noopener">Rayleigh-Ritz method</a>. The displacement is written as a sum of 120 trial functions. Each trial function is a product of two <a href="https://en.wikipedia.org/wiki/Legendre_polynomials" target="_blank" rel="noopener">Legendre polynomials</a>, multiplied for a supported or clamped edge by a factor that is zero on the edge. The bending energy and the kinetic energy of the sum are integrated numerically over the plate. In a mode, the ratio of the bending energy to the kinetic energy is stationary with respect to small changes of the displacement. This condition is a matrix <a href="https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors" target="_blank" rel="noopener">eigenvalue problem</a>, which the page solves each time the outline, the aspect ratio, the number of sides, or the edge condition is changed. Each solution has a number, the eigenvalue, and a set of coefficients of the trial functions, the eigenvector. The eigenvector is a mode. The eigenvalue is the square of the frequency parameter of the mode, a pure number that is defined below.</p>
+<p>The plate has the thickness h. The <a href="https://en.wikipedia.org/wiki/Young%27s_modulus" target="_blank" rel="noopener">Young modulus</a> E, the density rho, and the <a href="https://en.wikipedia.org/wiki/Poisson%27s_ratio" target="_blank" rel="noopener">Poisson ratio</a> nu of aluminum are taken as 69 GPa, 2700 kg per cubic meter, and 0.33. The bending stiffness of the plate is D. The frequency parameter k(n) of mode n is the angular frequency of the mode multiplied by a^2 sqrt(rho h / D). The natural frequency f(n) of mode n follows from these quantities.</p>
+<div class="eq">D = E h^3 / (12 (1 - nu^2))</div>
+<div class="eq">f(n) = k(n) sqrt(D / (rho h)) / (2 pi a^2)</div>
+<p>The driver applies a force of fixed amplitude at the drive point r_d, at the driving frequency f. Each mode is damped like a damped oscillator, with the <a href="https://en.wikipedia.org/wiki/Damping" target="_blank" rel="noopener">damping ratio</a> z, which is 0.005 for every mode. The steady displacement w at a point r is a sum over the modes, where phi(n, r) is the displacement of mode n at the point r and i is the imaginary unit. The phase of w is the phase of the motion relative to the force.</p>
+<div class="eq">w(r) = sum over n of  phi(n, r) phi(n, r_d) / (f(n)^2 - f^2 + 2 i z f(n) f)</div>
+<p>A mode is excited in proportion to its displacement at the drive point, so a force applied on a nodal line of a mode leaves that mode at rest. A mode is excited strongly when the driving frequency is near its natural frequency. The absolute magnitude of w is not meaningful, because the amplitude of the force is arbitrary.</p>
+<h3>Sand patterns</h3>
+<p>The page does not simulate grains of sand. At each point of the plate picture, the page computes the squared magnitude of the steady displacement w and compares it with its average over the plate. The node color is brightest where the squared magnitude is zero and is faint where the squared magnitude is one tenth of the average. The antinode color is drawn where the squared magnitude is more than about twice the average.</p>
+<p>On a real plate, sand is thrown from the moving regions and comes to rest along the nodal lines, where the plate stays nearly still. Fine powder can instead collect at the antinodes, carried there by the air above the plate, as in the simulations and experiments of <a href="https://doi.org/10.1017/jfm.2011.411" target="_blank" rel="noopener">van Gerner and coauthors</a>.</p>
+<h3>Limits</h3>
+<p>The outline is convex. One edge condition, free, supported, or clamped, applies to the whole edge. The natural frequencies of a thick plate are lower than the values computed with thin-plate theory. On an outline with symmetry, such as a square or a circle, some modes come in pairs of equal frequency. The pair is drawn in the mixture that the eigenvalue solver returns. The mixture that is excited depends on the position of the drive point. Small loudspeakers reproduce little sound below about 100 Hz, so the tone is faint at the lowest resonances.</p>
+<h3>Present plate</h3>
+<p id="plateLine"></p>
+<p id="edgeNote" hidden></p>
+<p id="timing"></p>
+<h3>Acknowledgments</h3>
+<p>Developed with assistance from Anthropic Claude.</p>
+<p>MATLAB File Exchange submissions by the author are listed at <a href="https://www.mathworks.com/matlabcentral/fileexchange/?q=carlsmith&amp;sort=date_desc_submitted" target="_blank" rel="noopener">MATLAB Central File Exchange</a>.</p>
+  </div>
+</dialog>
+</div>
+
+<script>
+// Plate solver for the Chladni driven-plate page.
+// Method: Rayleigh-Ritz for a thin (Kirchhoff) plate of convex outline with a free,
+// supported (hinged) or clamped edge. Lengths are in units of the scale length a, and
+// every outline fits in the square -1..1.
+// Trial functions: psi = g(x, y) p_i(xi) p_j(eta), i + j <= N, where p are orthonormal
+// Legendre polynomials in coordinates xi, eta that run from -1 to 1 across the bounding
+// box of the outline, and g = 1 (free), f (supported) or f^2 (clamped), with f a
+// polynomial that is zero on the edge and positive inside.
+// The eigenproblem K c = Lambda M c gives Lambda = (lambda^2)^2, with
+// lambda^2 = omega a^2 sqrt(rho h / D).
+
+// Numerical settings of the solver.
+const SOLVER = {
+  rigidTolerance: 1e-6,     // solutions with Lambda below this are rigid motions
+  massTolerance: 1e-11,     // combinations of trial functions with relative norm below this are dropped
+  ellipsePoints: 96,        // points along an ellipse used for drawing
+  jacobiSweeps: 60,         // most sweeps of the Jacobi eigenvalue iteration
+  jacobiTolerance: 1e-26    // off-diagonal sum of squares, relative to the diagonal, at which it stops
+};
+
+// Return the nodes and weights of Gauss-Legendre quadrature with n points on -1..1.
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let k = 0; k < n; k++) {
+    // Start Newton's iteration from the Chebyshev estimate of root k.
+    let z = Math.cos(Math.PI * (k + 0.75) / (n + 0.5)), dp = 1;
+    for (let it = 0; it < 100; it++) {
+      // Evaluate P_n(z) by the three-term recurrence.
+      let p0 = 1, p1 = z;
+      for (let m = 2; m <= n; m++) { const p2 = ((2 * m - 1) * z * p1 - (m - 1) * p0) / m; p0 = p1; p1 = p2; }
+      dp = n * (z * p1 - p0) / (z * z - 1);
+      const dz = p1 / dp;
+      z -= dz;
+      if (Math.abs(dz) < 1e-15) break;
+    }
+    x[k] = z;
+    w[k] = 2 / ((1 - z * z) * dp * dp);
+  }
+  return { x, w };
+}
+
+// Fill P, D1, D2 (length N+1) with the orthonormal Legendre polynomials of degree 0..N
+// at the point z and their first and second derivatives.
+function legendreAt(N, z, P, D1, D2) {
+  P[0] = 1; D1[0] = 0; D2[0] = 0;
+  if (N >= 1) { P[1] = z; D1[1] = 1; D2[1] = 0; }
+  for (let d = 2; d <= N; d++) {
+    // Recurrences for P_d and its derivatives: P_d' = P_{d-2}' + (2d-1) P_{d-1}.
+    P[d] = ((2 * d - 1) * z * P[d - 1] - (d - 1) * P[d - 2]) / d;
+    D1[d] = D1[d - 2] + (2 * d - 1) * P[d - 1];
+    D2[d] = D2[d - 2] + (2 * d - 1) * D1[d - 1];
+  }
+  for (let d = 0; d <= N; d++) {
+    // Scale so that the integral of p_d^2 over -1..1 is 1.
+    const s = Math.sqrt((2 * d + 1) / 2);
+    P[d] *= s; D1[d] *= s; D2[d] *= s;
+  }
+}
+
+// Diagonalize the symmetric matrix A (n-by-n, row-major Float64Array) by cyclic Jacobi rotations.
+// Returns eigenvalues in increasing order and eigenvectors as columns of vectors (row-major).
+function jacobiEigen(A, n) {
+  const V = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) V[i * n + i] = 1;
+  for (let sweep = 0; sweep < SOLVER.jacobiSweeps; sweep++) {
+    let off = 0, diag = 0;
+    for (let i = 0; i < n; i++) { diag += A[i * n + i] * A[i * n + i]; for (let j = i + 1; j < n; j++) off += A[i * n + j] * A[i * n + j]; }
+    if (off < SOLVER.jacobiTolerance * diag) break;
+    for (let p = 0; p < n - 1; p++) {
+      for (let q = p + 1; q < n; q++) {
+        const apq = A[p * n + q];
+        if (Math.abs(apq) < 1e-300) continue;
+        const theta = (A[q * n + q] - A[p * n + p]) / (2 * apq);
+        const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) {
+          const akp = A[k * n + p], akq = A[k * n + q];
+          A[k * n + p] = c * akp - s * akq; A[k * n + q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < n; k++) {
+          const apk = A[p * n + k], aqk = A[q * n + k];
+          A[p * n + k] = c * apk - s * aqk; A[q * n + k] = s * apk + c * aqk;
+        }
+        for (let k = 0; k < n; k++) {
+          const vkp = V[k * n + p], vkq = V[k * n + q];
+          V[k * n + p] = c * vkp - s * vkq; V[k * n + q] = s * vkp + c * vkq;
+        }
+      }
+    }
+  }
+  const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => A[a * n + a] - A[b * n + b]);
+  const values = new Float64Array(n), vectors = new Float64Array(n * n);
+  order.forEach((src, dst) => {
+    values[dst] = A[src * n + src];
+    for (let k = 0; k < n; k++) vectors[k * n + dst] = V[k * n + src];
+  });
+  return { values, vectors };
+}
+
+// Describe the outline. name: 'circle', 'ellipse', 'square', 'rectangle', 'triangle' or 'polygon'.
+// aspect: shorter dimension over longer, for the ellipse and rectangle. sides: sides of the regular polygon.
+// Returns kind ('ellipse' or 'polygon'), semiAxes [1, b], vertices (counterclockwise; for an
+// ellipse, points along the boundary), the bounding box (center cx, cy and half extents hx, hy) and the area.
+function makeShape(name, aspect, sides) {
+  const shape = { name, kind: 'polygon', semiAxes: null, vertices: [] };
+  if (name === 'circle' || name === 'ellipse') {
+    const b = name === 'circle' ? 1 : aspect;
+    shape.kind = 'ellipse'; shape.semiAxes = [1, b];
+    for (let k = 0; k < SOLVER.ellipsePoints; k++) { const t = 2 * Math.PI * k / SOLVER.ellipsePoints; shape.vertices.push([Math.cos(t), b * Math.sin(t)]); }
+    shape.area = Math.PI * b;
+  } else {
+    if (name === 'square') shape.vertices = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    else if (name === 'rectangle') shape.vertices = [[-1, -aspect], [1, -aspect], [1, aspect], [-1, aspect]];
+    else {
+      // Corners on the unit circle, one corner up.
+      const n = name === 'triangle' ? 3 : sides;
+      for (let k = 0; k < n; k++) { const t = Math.PI / 2 + 2 * Math.PI * k / n; shape.vertices.push([Math.cos(t), Math.sin(t)]); }
+    }
+    let area = 0; const v = shape.vertices;
+    for (let k = 0; k < v.length; k++) { const w = v[(k + 1) % v.length]; area += v[k][0] * w[1] - w[0] * v[k][1]; }
+    shape.area = area / 2;
+  }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of shape.vertices) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (shape.kind === 'ellipse') { x0 = -1; x1 = 1; y0 = -shape.semiAxes[1]; y1 = shape.semiAxes[1]; }
+  shape.bbox = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hx: (x1 - x0) / 2, hy: (y1 - y0) / 2 };
+  // Inward unit normals of the sides of a polygon.
+  shape.normals = [];
+  if (shape.kind === 'polygon') {
+    const v = shape.vertices;
+    for (let k = 0; k < v.length; k++) {
+      const w = v[(k + 1) % v.length], dx = w[0] - v[k][0], dy = w[1] - v[k][1], len = Math.hypot(dx, dy);
+      shape.normals.push([-dy / len, dx / len]);
+    }
+  }
+  return shape;
+}
+
+// Edge function f, zero on the edge and positive inside, with its derivatives, at one point.
+// Ellipse: f = 1 - x^2 - (y/b)^2. Polygon: f is the product over the sides of the distances
+// L_k = n_k . (r - v_k) from the lines of the sides. Writes [f, fx, fy, fxx, fyy, fxy] into out.
+function edgeFunction(shape, x, y, out) {
+  if (shape.kind === 'ellipse') {
+    const b = shape.semiAxes[1];
+    out[0] = 1 - x * x - (y / b) * (y / b); out[1] = -2 * x; out[2] = -2 * y / (b * b);
+    out[3] = -2; out[4] = -2 / (b * b); out[5] = 0;
+    return;
+  }
+  let f = 1, fx = 0, fy = 0, fxx = 0, fyy = 0, fxy = 0;
+  const v = shape.vertices, nrm = shape.normals;
+  for (let k = 0; k < v.length; k++) {
+    const nx = nrm[k][0], ny = nrm[k][1], L = nx * (x - v[k][0]) + ny * (y - v[k][1]);
+    // Product rule for the running product times the linear function L; second derivatives first.
+    fxx = fxx * L + 2 * fx * nx; fyy = fyy * L + 2 * fy * ny; fxy = fxy * L + fx * ny + fy * nx;
+    const fxNew = fx * L + f * nx; fy = fy * L + f * ny; fx = fxNew; f = f * L;
+  }
+  out[0] = f; out[1] = fx; out[2] = fy; out[3] = fxx; out[4] = fyy; out[5] = fxy;
+}
+
+// Signed measure of how far a point is inside the outline: positive inside, zero on the edge.
+// Polygon: the smallest distance to the line of a side. Ellipse: 1 - sqrt(x^2 + (y/b)^2).
+function insideMeasure(shape, x, y) {
+  if (shape.kind === 'ellipse') return 1 - Math.hypot(x, y / shape.semiAxes[1]);
+  let m = Infinity; const v = shape.vertices, nrm = shape.normals;
+  for (let k = 0; k < v.length; k++) m = Math.min(m, nrm[k][0] * (x - v[k][0]) + nrm[k][1] * (y - v[k][1]));
+  return m;
+}
+
+// Move a point to the nearest place that is at least `inset` inside the outline.
+function clampToShape(shape, x, y, inset) {
+  if (shape.kind === 'ellipse') {
+    const b = shape.semiAxes[1], s = Math.hypot(x, y / b), lim = Math.max(0, 1 - inset / b);
+    return s > lim && s > 0 ? [x * lim / s, y * lim / s] : [x, y];
+  }
+  const v = shape.vertices, nrm = shape.normals;
+  for (let it = 0; it < 50; it++) {
+    let moved = false;
+    for (let k = 0; k < v.length; k++) {
+      const L = nrm[k][0] * (x - v[k][0]) + nrm[k][1] * (y - v[k][1]) - inset;
+      if (L < -1e-12) { x -= L * nrm[k][0]; y -= L * nrm[k][1]; moved = true; }
+    }
+    if (!moved) break;
+  }
+  return [x, y];
+}
+
+// Points and weights that integrate polynomials of total degree `degree` over the outline.
+// Polygon: triangles from the center to each side, each with Gauss-Legendre points in
+// collapsed coordinates. Ellipse: Gauss-Legendre in radius, equal steps in angle.
+function shapeQuadrature(shape, degree) {
+  const n = Math.ceil((degree + 2) / 2), g = gaussLegendre(n), xs = [], ys = [], ws = [];
+  if (shape.kind === 'ellipse') {
+    const b = shape.semiAxes[1], nt = degree + 2;
+    for (let i = 0; i < n; i++) {
+      const r = (g.x[i] + 1) / 2, wr = g.w[i] / 2;
+      for (let j = 0; j < nt; j++) { const t = 2 * Math.PI * (j + 0.5) / nt; xs.push(r * Math.cos(t)); ys.push(b * r * Math.sin(t)); ws.push(wr * r * b * 2 * Math.PI / nt); }
+    }
+  } else {
+    const v = shape.vertices; let cx = 0, cy = 0;
+    for (const p of v) { cx += p[0] / v.length; cy += p[1] / v.length; }
+    for (let k = 0; k < v.length; k++) {
+      const ax = v[k][0] - cx, ay = v[k][1] - cy, w2 = v[(k + 1) % v.length], bx = w2[0] - cx, by = w2[1] - cy;
+      const twiceArea = Math.abs(ax * by - ay * bx);
+      for (let i = 0; i < n; i++) {
+        const u = (g.x[i] + 1) / 2, wu = g.w[i] / 2;
+        for (let j = 0; j < n; j++) {
+          const t = (g.x[j] + 1) / 2, wt = g.w[j] / 2;
+          xs.push(cx + u * ((1 - t) * ax + t * bx)); ys.push(cy + u * ((1 - t) * ay + t * by)); ws.push(wu * wt * u * twiceArea);
+        }
+      }
+    }
+  }
+  return { x: Float64Array.from(xs), y: Float64Array.from(ys), w: Float64Array.from(ws) };
+}
+
+// Evaluate every trial function at one point. Writes the values into B.v and, when
+// B.xx is present, the second derivatives into B.xx, B.yy, B.xy (arrays of length nF).
+function basisAt(setup, x, y, B) {
+  const { shape, edge, N, degX, degY, nF, work } = setup, bb = shape.bbox;
+  legendreAt(N, (x - bb.cx) / bb.hx, work.Px, work.Dx, work.D2x);
+  legendreAt(N, (y - bb.cy) / bb.hy, work.Py, work.Dy, work.D2y);
+  const sx = 1 / bb.hx, sy = 1 / bb.hy;
+  let g = 1, gx = 0, gy = 0, gxx = 0, gyy = 0, gxy = 0;
+  if (edge !== 'free') {
+    const e = work.edge; edgeFunction(shape, x, y, e);
+    if (edge === 'supported') { g = e[0]; gx = e[1]; gy = e[2]; gxx = e[3]; gyy = e[4]; gxy = e[5]; }
+    else {
+      // Clamped edge: g = f^2 and its derivatives.
+      g = e[0] * e[0]; gx = 2 * e[0] * e[1]; gy = 2 * e[0] * e[2];
+      gxx = 2 * (e[1] * e[1] + e[0] * e[3]); gyy = 2 * (e[2] * e[2] + e[0] * e[4]); gxy = 2 * (e[1] * e[2] + e[0] * e[5]);
+    }
+  }
+  const second = !!B.xx;
+  for (let a = 0; a < nF; a++) {
+    const i = degX[a], j = degY[a], m = work.Px[i] * work.Py[j];
+    B.v[a] = g * m;
+    if (second) {
+      const mx = work.Dx[i] * work.Py[j] * sx, my = work.Px[i] * work.Dy[j] * sy;
+      const mxx = work.D2x[i] * work.Py[j] * sx * sx, myy = work.Px[i] * work.D2y[j] * sy * sy, mxy = work.Dx[i] * work.Dy[j] * sx * sy;
+      // Product rule for psi = g m.
+      B.xx[a] = gxx * m + 2 * gx * mx + g * mxx;
+      B.yy[a] = gyy * m + 2 * gy * my + g * myy;
+      B.xy[a] = gxy * m + gx * my + gy * mx + g * mxy;
+    }
+  }
+}
+
+// Solve for the modes of a plate.
+// Inputs: shape (makeShape), edge ('free', 'supported' or 'clamped'), N (highest total degree
+// of the Legendre part of the trial functions), nu (Poisson ratio).
+// Returns the setup fields plus Lambda (increasing, length nM), coefficients (row-major
+// nF-by-nM; column k holds the weights of the trial functions in solution k, scaled so that
+// the integral of the squared mode over the plate is 1), rigidCount and the number of
+// integration points.
+function solvePlate(shape, edge, N, nu) {
+  const degX = [], degY = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { degX.push(i); degY.push(j); }
+  const nF = degX.length, mk = () => new Float64Array(N + 1);
+  const setup = { shape, edge, N, degX, degY, nF, work: { Px: mk(), Dx: mk(), D2x: mk(), Py: mk(), Dy: mk(), D2y: mk(), edge: new Float64Array(6) } };
+  // Degree of the edge factor g, then of the products that are integrated.
+  const fDegree = shape.kind === 'ellipse' ? 2 : shape.vertices.length;
+  const gDegree = edge === 'free' ? 0 : (edge === 'supported' ? fDegree : 2 * fDegree);
+  const quad = shapeQuadrature(shape, 2 * (N + gDegree));
+  const K = new Float64Array(nF * nF), M = new Float64Array(nF * nF);
+  const B = { v: new Float64Array(nF), xx: new Float64Array(nF), yy: new Float64Array(nF), xy: new Float64Array(nF) };
+  const lap = new Float64Array(nF), c = 1 - nu;
+  for (let q = 0; q < quad.w.length; q++) {
+    basisAt(setup, quad.x[q], quad.y[q], B);
+    const w = quad.w[q];
+    for (let a = 0; a < nF; a++) lap[a] = B.xx[a] + B.yy[a];
+    for (let a = 0; a < nF; a++) {
+      // Bending energy: (u_xx + u_yy)(v_xx + v_yy) - (1 - nu)[u_xx v_yy + u_yy v_xx - 2 u_xy v_xy].
+      const la = w * lap[a], xa = w * c * B.xx[a], ya = w * c * B.yy[a], ta = 2 * w * c * B.xy[a], va = w * B.v[a], row = a * nF;
+      for (let b = a; b < nF; b++) {
+        K[row + b] += la * lap[b] - xa * B.yy[b] - ya * B.xx[b] + ta * B.xy[b];
+        M[row + b] += va * B.v[b];
+      }
+    }
+  }
+  for (let a = 0; a < nF; a++) for (let b = a + 1; b < nF; b++) { K[b * nF + a] = K[a * nF + b]; M[b * nF + a] = M[a * nF + b]; }
+  // Reduce to an ordinary eigenproblem: with M = U S U', T = U S^(-1/2) gives T' M T = 1.
+  const me = jacobiEigen(M, nF), sMax = me.values[nF - 1];
+  const keep = []; for (let k = 0; k < nF; k++) if (me.values[k] > SOLVER.massTolerance * sMax) keep.push(k);
+  const nM = keep.length, T = new Float64Array(nF * nM);
+  keep.forEach((src, dst) => { const s = 1 / Math.sqrt(me.values[src]); for (let a = 0; a < nF; a++) T[a * nM + dst] = me.vectors[a * nF + src] * s; });
+  // A = T' K T.
+  const KT = new Float64Array(nF * nM), A = new Float64Array(nM * nM);
+  for (let a = 0; a < nF; a++) for (let b = 0; b < nF; b++) { const kab = K[a * nF + b]; if (kab !== 0) for (let m = 0; m < nM; m++) KT[a * nM + m] += kab * T[b * nM + m]; }
+  for (let a = 0; a < nF; a++) for (let l = 0; l < nM; l++) { const tal = T[a * nM + l]; for (let m = 0; m < nM; m++) A[l * nM + m] += tal * KT[a * nM + m]; }
+  for (let l = 0; l < nM; l++) for (let m = l + 1; m < nM; m++) { const s = (A[l * nM + m] + A[m * nM + l]) / 2; A[l * nM + m] = s; A[m * nM + l] = s; }
+  const eig = jacobiEigen(A, nM);
+  // Weights of the original trial functions: C = T V.
+  const C = new Float64Array(nF * nM);
+  for (let a = 0; a < nF; a++) for (let l = 0; l < nM; l++) { const tal = T[a * nM + l]; for (let m = 0; m < nM; m++) C[a * nM + m] += tal * eig.vectors[l * nM + m]; }
+  let rigidCount = 0;
+  for (let n = 0; n < nM; n++) { if (eig.values[n] < SOLVER.rigidTolerance) rigidCount++; if (eig.values[n] < 0) eig.values[n] = 0; }
+  return Object.assign(setup, { nM, Lambda: eig.values, coefficients: C, rigidCount, quadraturePoints: quad.w.length });
+}
+
+// Evaluate the first `count` solutions on a G-by-G grid covering the square -1..1.
+// Returns shapes[n] = Float32Array(G*G) (row 0 at y = +1) and inside (Uint8Array, 1 on the plate).
+function evaluateOnGrid(modes, G, count) {
+  const { shape, edge, N, degX, degY, nF, nM, coefficients } = modes, bb = shape.bbox;
+  const Px = [], Py = [], tmp1 = new Float64Array(N + 1), tmp2 = new Float64Array(N + 1);
+  const coord = p => -1 + 2 * (p + 0.5) / G;
+  for (let p = 0; p < G; p++) {
+    const a = new Float64Array(N + 1), b = new Float64Array(N + 1);
+    legendreAt(N, (coord(p) - bb.cx) / bb.hx, a, tmp1, tmp2); Px.push(a);
+    legendreAt(N, (coord(p) - bb.cy) / bb.hy, b, tmp1, tmp2); Py.push(b);
+  }
+  // Edge factor g and the mask of points on the plate.
+  const gGrid = new Float64Array(G * G), inside = new Uint8Array(G * G), e = new Float64Array(6);
+  for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
+    const x = coord(c), y = coord(G - 1 - r), m = insideMeasure(shape, x, y);
+    inside[r * G + c] = m >= 0 ? 1 : 0;
+    if (m < -3 / G) { gGrid[r * G + c] = 0; continue; }   // well outside: not drawn
+    if (edge === 'free') gGrid[r * G + c] = 1;
+    else { edgeFunction(shape, x, y, e); gGrid[r * G + c] = edge === 'supported' ? e[0] : e[0] * e[0]; }
+  }
+  const shapes = [], Cm = new Float64Array((N + 1) * (N + 1)), T = new Float64Array((N + 1) * G);
+  for (let n = 0; n < count; n++) {
+    Cm.fill(0);
+    for (let a = 0; a < nF; a++) Cm[degX[a] * (N + 1) + degY[a]] = coefficients[a * nM + n];
+    // T[i][row] = sum_j C[i][j] p_j(eta_row).
+    for (let i = 0; i <= N; i++) for (let r = 0; r < G; r++) {
+      let s = 0; const py = Py[G - 1 - r];
+      for (let j = 0; j <= N - i; j++) s += Cm[i * (N + 1) + j] * py[j];
+      T[i * G + r] = s;
+    }
+    const out = new Float32Array(G * G);
+    for (let r = 0; r < G; r++) for (let c = 0; c < G; c++) {
+      const gv = gGrid[r * G + c]; if (gv === 0) continue;
+      let s = 0; const px = Px[c];
+      for (let i = 0; i <= N; i++) s += px[i] * T[i * G + r];
+      out[r * G + c] = gv * s;
+    }
+    shapes.push(out);
+  }
+  return { shapes, inside };
+}
+
+// Evaluate every solution at one point (x, y); returns Float64Array of length nM.
+function modesAtPoint(modes, x, y) {
+  const B = { v: new Float64Array(modes.nF) }, out = new Float64Array(modes.nM), nM = modes.nM;
+  basisAt(modes, x, y, B);
+  for (let a = 0; a < modes.nF; a++) { const v = B.v[a]; if (v !== 0) for (let n = 0; n < nM; n++) out[n] += v * modes.coefficients[a * nM + n]; }
+  return out;
+}
+
+// Complex amplitude of every solution under a unit sinusoidal point force:
+// a_n = phi_n(r_d) / (Lambda_n - Lambda_d + 2 i zeta sqrt(Lambda_n Lambda_d)).
+function drivenAmplitudes(modes, atDrive, LambdaDrive, zeta) {
+  const nM = modes.nM, re = new Float64Array(nM), im = new Float64Array(nM);
+  for (let n = 0; n < nM; n++) {
+    const dr = modes.Lambda[n] - LambdaDrive, di = 2 * zeta * Math.sqrt(modes.Lambda[n] * LambdaDrive);
+    const den = dr * dr + di * di;
+    re[n] = atDrive[n] * dr / den; im[n] = -atDrive[n] * di / den;
+  }
+  return { re, im };
+}
+
+if (typeof module !== 'undefined') module.exports = { SOLVER, gaussLegendre, legendreAt, jacobiEigen, makeShape, edgeFunction, insideMeasure, clampToShape, shapeQuadrature, basisAt, solvePlate, evaluateOnGrid, modesAtPoint, drivenAmplitudes };
+
+</script>
+<script>
+// Parameters of the page. Every number used below is named here.
+const PARAMS = {
+  halfSize: 0.12,            // m, half the side of the square plate
+  thickness: 0.001,          // m
+  youngModulus: 69e9,        // Pa, aluminum
+  density: 2700,             // kg/m^3, aluminum
+  poissonRatio: 0.33,        // aluminum
+  dampingRatio: 0.005,       // the same for every mode
+  polynomialDegree: 14,      // highest total degree of the trial functions
+  gridPoints: 200,           // points along each side of the pattern image
+  freqMin: 20, freqMax: 1500,// Hz, range of the driving frequency
+  responsePoints: 900,       // uniform frequencies in the response curve (natural frequencies are added)
+  responseDecades: 5,        // decades shown on the response axis
+  sandWidth: 0.22,           // sand shows where |w| is below about this fraction of the rms displacement
+  barsShown: 30,             // elastic modes in the bar chart
+  thumbCount: 3,             // mode pictures shown
+  movesTolerance: 1e-3,      // a mode moves at the drive point if |phi| exceeds this fraction of the largest
+  keyStep: 0.02,             // arrow-key step of the drive point, units of a
+  antinodeLevel: 2.0,        // antinodes show where |w|^2 exceeds about this multiple of its mean over the plate
+  antinodePower: 3,          // sharpness of the antinode threshold
+  soundGain: 0.08,           // loudness of the tone, 0 to 1
+  aspectMin: 0.4, aspectMax: 1,   // allowed aspect ratio of the ellipse and rectangle
+  sidesMin: 5, sidesMax: 8,       // allowed sides of the regular polygon
+  heldEdgeInset: 0.04,       // units of a; the drive point stays this far inside a supported or clamped edge
+  plateMargin: 14            // CSS pixels kept clear around the plate image for the drive marker
+};
+
+const state = { x: 0, y: 0, f: 400, show: 'nodes', shape: 'square', edge: 'free', aspect: 0.6, sides: 6 };
+let audio = null;
+let plateShape, modes, shapes, inside, insideCount, f1, natural, atDrive, movesAtDrive, curve, amp;
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Frequency in hertz of the frequency parameter lambda^2 = 1.
+function unitFrequency() {
+  const P = PARAMS, D = P.youngModulus * P.thickness ** 3 / (12 * (1 - P.poissonRatio ** 2));
+  return Math.sqrt(D / (P.density * P.thickness)) / (2 * Math.PI * P.halfSize ** 2);
+}
+
+// Words for the plate of the present outline.
+function describePlate() {
+  const mm = v => (v * PARAMS.halfSize * 1000).toFixed(0), b = state.aspect;
+  return {
+    circle: `circle, diameter ${mm(2)} mm`,
+    ellipse: `ellipse, axes ${mm(2)} by ${mm(2 * b)} mm`,
+    square: `square, side ${mm(2)} mm`,
+    rectangle: `rectangle, ${mm(2)} by ${mm(2 * b)} mm`,
+    triangle: `equilateral triangle, side ${mm(Math.sqrt(3))} mm`,
+    polygon: `regular polygon of ${state.sides} sides, corners ${mm(1)} mm from the center`
+  }[state.shape];
+}
+
+// Compute the modes of the present outline and edge condition, and their shapes on the image grid.
+function setup() {
+  const t0 = performance.now();
+  plateShape = makeShape(state.shape, state.aspect, state.sides);
+  modes = solvePlate(plateShape, state.edge, PARAMS.polynomialDegree, PARAMS.poissonRatio);
+  const t1 = performance.now();
+  const grid = evaluateOnGrid(modes, PARAMS.gridPoints, modes.nM);
+  shapes = grid.shapes; inside = grid.inside; insideCount = inside.reduce((a, b) => a + b, 0);
+  const t2 = performance.now();
+  f1 = unitFrequency();
+  natural = Array.from(modes.Lambda, L => Math.sqrt(L) * f1);
+  $('timing').textContent = `Computed in this page: ${modes.nF} trial functions, ${modes.quadraturePoints} integration points, modes solved in ${(t1 - t0).toFixed(0)} ms, mode shapes evaluated on a ${PARAMS.gridPoints} by ${PARAMS.gridPoints} grid in ${(t2 - t1).toFixed(0)} ms.`;
+  const P = PARAMS;
+  $('plateLine').textContent = `Plate: aluminum ${describePlate()}, thickness ${(P.thickness * 1000).toFixed(0)} mm, ${state.edge} edge, damping ratio ${P.dampingRatio}. Lowest elastic mode: ${natural[modes.rigidCount].toFixed(1)} Hz.`;
+  const held = state.edge !== 'free', note = $('edgeNote');
+  note.hidden = !held;
+  note.textContent = held ? `A ${state.edge} edge cannot move, so a force applied there excites nothing. The drive point is kept ${P.heldEdgeInset} a inside the edge.` : '';
+  $('aspectBox').hidden = !(state.shape === 'ellipse' || state.shape === 'rectangle');
+  $('sidesBox').hidden = state.shape !== 'polygon';
+  const round = plateShape.kind === 'ellipse';
+  // The edge and corner buttons apply only to an edge that can move.
+  $('toCorner').hidden = round || held; $('toEdge').hidden = held; $('toEdge').textContent = round ? 'Edge' : 'Middle of a side';
+}
+
+// Recompute the modes after a change of outline or edge condition, then redraw.
+function recompute() {
+  $('timing').textContent = 'Computing the modes.';
+  setTimeout(() => { setup(); setDrive(state.x, state.y); }, 20);
+}
+
+// Recompute everything that depends on the drive point.
+function updateDrivePoint() {
+  atDrive = modesAtPoint(modes, state.x, state.y);
+  let big = 0; for (const v of atDrive) big = Math.max(big, Math.abs(v));
+  movesAtDrive = Array.from(atDrive, v => Math.abs(v) > PARAMS.movesTolerance * big);
+  // Frequencies of the curve: a uniform list plus every natural frequency in range.
+  const P = PARAMS, fs = [];
+  for (let k = 0; k < P.responsePoints; k++) fs.push(P.freqMin + (P.freqMax - P.freqMin) * k / (P.responsePoints - 1));
+  for (let n = modes.rigidCount; n < modes.nM; n++) {
+    const fn = natural[n];
+    if (fn > P.freqMin && fn < P.freqMax) for (const s of [-2, -1, -0.5, 0, 0.5, 1, 2]) fs.push(fn * (1 + s * P.dampingRatio));
+  }
+  fs.sort((a, b) => a - b);
+  const mag = fs.map(f => {
+    const Ld = (f / f1) ** 2; let re = 0, im = 0;
+    for (let n = 0; n < modes.nM; n++) {
+      const dr = modes.Lambda[n] - Ld, di = 2 * P.dampingRatio * Math.sqrt(modes.Lambda[n] * Ld), den = dr * dr + di * di, p2 = atDrive[n] * atDrive[n];
+      re += p2 * dr / den; im -= p2 * di / den;
+    }
+    return Math.hypot(re, im);
+  });
+  curve = { fs, mag, max: Math.max(...mag) };
+  // Format without a negative zero.
+  const fx = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d), cm = v => fx(v * PARAMS.halfSize * 100, 1);
+  // Pad each number to a fixed width, so that the line keeps its length.
+  const pad = t => t.padStart(5);
+  $('driveReadout').textContent = `x ${pad(fx(state.x, 2))} a, y ${pad(fx(state.y, 2))} a (${pad(cm(state.x))} cm, ${pad(cm(state.y))} cm)`;
+}
+
+// Recompute the amplitudes at the present frequency and draw every view.
+function render() {
+  amp = drivenAmplitudes(modes, atDrive, (state.f / f1) ** 2, PARAMS.dampingRatio);
+  drawPlate(); drawResponse(); drawBars();
+  if (audio) audio.osc.frequency.setTargetAtTime(state.f, audio.ctx.currentTime, 0.02);
+  window.claude?.hot?.snapshot?.(() => ({ ...state }));
+}
+
+// Size a canvas for the device pixel ratio and return its context and CSS size.
+function fit(canvas, cssH) {
+  const r = window.devicePixelRatio || 1, w = canvas.clientWidth, h = cssH || canvas.clientHeight;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  const ctx = canvas.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, w, h };
+}
+const hexRGB = h => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+
+// Sand pattern: sum the modes with their complex amplitudes and show where |w| is small.
+const off = document.createElement('canvas');
+function drawPlate() {
+  const G = PARAMS.gridPoints, nP = G * G;
+  const re = new Float32Array(nP), im = new Float32Array(nP);
+  for (let n = 0; n < modes.nM; n++) {
+    const a = amp.re[n], b = amp.im[n], s = shapes[n];
+    for (let p = 0; p < nP; p++) { re[p] += a * s[p]; im[p] += b * s[p]; }
+  }
+  let sum = 0; const m2 = new Float32Array(nP);
+  for (let p = 0; p < nP; p++) { m2[p] = re[p] * re[p] + im[p] * im[p]; if (inside[p]) sum += m2[p]; }
+  const antiScale = 1 / (PARAMS.antinodeLevel * (sum / insideCount) + 1e-300);
+  const showN = state.show !== 'antinodes', showA = state.show !== 'nodes', c2 = hexRGB(css('--powder'));
+  $('legNodes').hidden = !showN; $('legAnti').hidden = !showA;
+  const scale = 1 / (PARAMS.sandWidth ** 2 * (sum / insideCount) + 1e-300);
+  off.width = off.height = G;
+  const octx = off.getContext('2d'), img = octx.createImageData(G, G);
+  const c0 = hexRGB(css('--plate')), c1 = hexRGB(css('--sand'));
+  for (let p = 0; p < nP; p++) {
+    // Node brightness falls off with |w|; antinode brightness rises toward the largest |w|.
+    const t = showN ? Math.exp(-m2[p] * scale) : 0, u = showA ? 1 - Math.exp(-((m2[p] * antiScale) ** PARAMS.antinodePower)) : 0;
+    for (let q = 0; q < 3; q++) img.data[4 * p + q] = c0[q] + (c1[q] - c0[q]) * t + (c2[q] - c0[q]) * u;
+    img.data[4 * p + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  const { ctx, w, h } = fit($('plate'));
+  const m = PARAMS.plateMargin;
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  // Draw the image inside the outline only, then the outline itself.
+  const outline = () => { ctx.beginPath(); plateShape.vertices.forEach(([x, y], k) => { const X = m + (x + 1) / 2 * (w - 2 * m), Y = m + (1 - y) / 2 * (h - 2 * m); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); };
+  ctx.save(); outline(); ctx.clip(); ctx.drawImage(off, m, m, w - 2 * m, h - 2 * m); ctx.restore();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = css('--muted'); outline(); ctx.stroke();
+  // Drive point marker: a ring with a center dot.
+  const px = m + (state.x + 1) / 2 * (w - 2 * m), py = m + (1 - state.y) / 2 * (h - 2 * m), acc = css('--accent');
+  ctx.lineWidth = 5; ctx.strokeStyle = css('--panel'); ctx.beginPath(); ctx.arc(px, py, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = acc; ctx.beginPath(); ctx.arc(px, py, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(px, py, 2.4, 0, 2 * Math.PI); ctx.fill();
+}
+
+// Response curve on a logarithmic vertical axis, with the natural frequencies marked in a strip above the frame.
+let respGeom = null;
+function drawResponse() {
+  const { ctx, w, h } = fit($('response'), 250), P = PARAMS;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), series = css('--series'), acc = css('--accent');
+  ctx.clearRect(0, 0, w, h);
+  const L = 58, R = 24, T = 18, B = 40, pw = w - L - R, ph = h - T - B;
+  const X = f => L + (f - P.freqMin) / (P.freqMax - P.freqMin) * pw;
+  const Y = v => T + Math.min(1, -Math.log10(Math.max(v / curve.max, 10 ** -P.responseDecades)) / P.responseDecades) * ph;
+  respGeom = { L, pw };
+  ctx.font = '12px ' + css('--mono'); ctx.textBaseline = 'middle';
+  // Grid and tick labels.
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted;
+  for (let d = 0; d <= P.responseDecades; d++) {
+    const y = T + d / P.responseDecades * ph; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(d === 0 ? '1' : '1e-' + d, L - 6, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let f = 0; f <= P.freqMax; f += 250) { if (f < P.freqMin) continue; const x = X(f); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke(); ctx.fillText(String(f), x, T + ph + 5); }
+  ctx.fillStyle = ink; ctx.font = '13px ' + css('--sans');
+  ctx.fillText('driving frequency (Hz)', L + pw / 2, T + ph + 22);
+  ctx.save(); ctx.translate(13, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('relative displacement', 0, 0); ctx.restore();
+  // Response curve.
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  ctx.strokeStyle = series; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
+  curve.fs.forEach((f, k) => { const x = X(f), y = Y(curve.mag[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.restore();
+  // Natural frequencies, in the strip above the frame.
+  for (let n = modes.rigidCount; n < modes.nM; n++) {
+    const fn = natural[n]; if (fn < P.freqMin || fn > P.freqMax) continue;
+    const x = X(fn); ctx.beginPath(); ctx.moveTo(x - 4.5, 4); ctx.lineTo(x + 4.5, 4); ctx.lineTo(x, 13); ctx.closePath();
+    if (movesAtDrive[n]) { ctx.fillStyle = series; ctx.fill(); } else { ctx.strokeStyle = muted; ctx.lineWidth = 1.1; ctx.stroke(); }
+  }
+  // Driving frequency.
+  ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(state.f), T); ctx.lineTo(X(state.f), T + ph); ctx.stroke();
+  ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.strokeRect(L, T, pw, ph);
+}
+
+// Bar chart of mode amplitudes, and pictures of the largest elastic modes.
+function drawBars() {
+  const { ctx, w, h } = fit($('bars'), 190), P = PARAMS;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), series = css('--series'), acc = css('--accent');
+  ctx.clearRect(0, 0, w, h);
+  const rc = modes.rigidCount, vals = [];
+  let rigid = 0; for (let n = 0; n < rc; n++) rigid += amp.re[n] ** 2 + amp.im[n] ** 2;
+  vals.push(Math.sqrt(rigid));
+  for (let k = 0; k < P.barsShown; k++) vals.push(Math.hypot(amp.re[rc + k], amp.im[rc + k]));
+  const all = []; for (let n = rc; n < modes.nM; n++) all.push([Math.hypot(amp.re[n], amp.im[n]), n]);
+  all.sort((a, b) => b[0] - a[0]);
+  const top = all.slice(0, P.thumbCount), topSet = new Set(top.map(t => t[1] - rc + 1));
+  const big = Math.max(vals[0], all[0][0]) || 1;
+  const L = 58, R = 12, T = 10, B = 40, pw = w - L - R, ph = h - T - B, nb = vals.length, bw = pw / nb;
+  ctx.font = '12px ' + css('--mono'); ctx.strokeStyle = line; ctx.fillStyle = muted; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let t = 0; t <= 4; t++) { const y = T + ph - t / 4 * ph; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText((t / 4).toFixed(2), L - 6, y); }
+  vals.forEach((v, k) => {
+    const bh = v / big * ph; ctx.fillStyle = topSet.has(k) ? acc : series;
+    ctx.fillRect(L + k * bw + bw * 0.15, T + ph - bh, bw * 0.7, bh);
+  });
+  ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = '11px ' + css('--mono');
+  const every = bw >= 15 ? 1 : (bw >= 8 ? 5 : 10);
+  vals.forEach((v, k) => { if (k === 0) ctx.fillText('R', L + bw / 2, T + ph + 5); else if (k % every === 0) ctx.fillText(String(k), L + k * bw + bw / 2, T + ph + 5); });
+  ctx.fillStyle = ink; ctx.font = '13px ' + css('--sans');
+  ctx.fillText('mode number, in order of frequency', L + pw / 2, T + ph + 22);
+  ctx.save(); ctx.translate(13, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('relative amplitude', 0, 0); ctx.restore();
+  ctx.strokeStyle = muted; ctx.strokeRect(L, T, pw, ph);
+  // Pictures of the largest elastic modes.
+  const box = $('thumbs'); box.textContent = '';
+  const up = hexRGB(css('--up')), down = hexRGB(css('--down')), G = P.gridPoints;
+  for (const [v, n] of top) {
+    const c = document.createElement('canvas'); c.width = c.height = G;
+    const cx = c.getContext('2d'), img = cx.createImageData(G, G), s = shapes[n];
+    let mx = 0; for (let p = 0; p < G * G; p++) if (inside[p]) mx = Math.max(mx, Math.abs(s[p]));
+    for (let p = 0; p < G * G; p++) {
+      const t = Math.min(1, Math.abs(s[p]) / mx) ** 0.6, col = s[p] >= 0 ? up : down;
+      for (let q = 0; q < 3; q++) img.data[4 * p + q] = 242 + (col[q] - 242) * t;
+      img.data[4 * p + 3] = inside[p] ? 255 : 0;
+    }
+    cx.putImageData(img, 0, 0);
+    const d = document.createElement('div'); d.className = 'thumb';
+    const cap = document.createElement('span');
+    cap.innerHTML = `<b>mode ${n - rc + 1}</b><br><span class="num">${natural[n].toFixed(1)} Hz</span><br><span class="num">${(v / big).toFixed(2)}</span> relative`;
+    d.append(c, cap); box.append(d);
+  }
+}
+
+// Controls.
+function setFrequency(f) {
+  state.f = Math.min(PARAMS.freqMax, Math.max(PARAMS.freqMin, f));
+  $('freqSlider').value = state.f; $('freqNumber').value = state.f.toFixed(1); render();
+}
+function setDrive(x, y) {
+  // Keep the point on the plate, and off an edge that cannot move.
+  const p = clampToShape(plateShape, Math.min(1, Math.max(-1, x)), Math.min(1, Math.max(-1, y)), state.edge === 'free' ? 0 : PARAMS.heldEdgeInset);
+  state.x = p[0]; state.y = p[1];
+  updateDrivePoint(); render();
+}
+let pending = null;
+function schedule(fn) { pending = fn; requestAnimationFrame(() => { if (pending) { const g = pending; pending = null; g(); } }); }
+function jump(dir) {
+  const list = []; for (let n = modes.rigidCount; n < modes.nM; n++) if (movesAtDrive[n] && natural[n] >= PARAMS.freqMin && natural[n] <= PARAMS.freqMax) list.push(natural[n]);
+  const eps = 0.06;
+  const next = dir > 0 ? list.find(f => f > state.f + eps) : [...list].reverse().find(f => f < state.f - eps);
+  if (next !== undefined) setFrequency(next);
+}
+// Start or stop a continuous sine tone at the driving frequency.
+function toggleSound() {
+  const btn = $('soundBtn');
+  try {
+    if (!audio) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = state.f; gain.gain.value = 0;
+      osc.connect(gain); gain.connect(ctx.destination); osc.start();
+      audio = { ctx, osc, gain, on: false };
+    }
+    audio.on = !audio.on; audio.ctx.resume();
+    audio.gain.gain.setTargetAtTime(audio.on ? PARAMS.soundGain : 0, audio.ctx.currentTime, 0.03);
+    btn.textContent = audio.on ? 'Sound: on' : 'Sound: off'; btn.setAttribute('aria-pressed', String(audio.on));
+  } catch (err) { btn.textContent = 'Sound is not available here'; }
+}
+function wire() {
+  $('freqSlider').addEventListener('input', e => schedule(() => setFrequency(+e.target.value)));
+  $('freqNumber').addEventListener('change', e => { if (isFinite(+e.target.value)) setFrequency(+e.target.value); });
+  $('prevRes').addEventListener('click', () => jump(-1));
+  $('nextRes').addEventListener('click', () => jump(1));
+  $('toCenter').addEventListener('click', () => setDrive(0, 0));
+  $('toEdge').addEventListener('click', () => {
+    // Ellipse: the end of the long axis. Polygon: the middle of the side farthest to the right.
+    if (plateShape.kind === 'ellipse') return setDrive(1, 0);
+    const v = plateShape.vertices; let best = null;
+    v.forEach((p, k) => { const q = v[(k + 1) % v.length], mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!best || mid[0] > best[0] + 1e-9) best = mid; });
+    setDrive(best[0], best[1]);
+  });
+  $('toCorner').addEventListener('click', () => {
+    // The corner farthest to the right, the upper one of two.
+    let best = null; for (const p of plateShape.vertices) if (!best || p[0] + 1e-3 * p[1] > best[0] + 1e-3 * best[1]) best = p;
+    setDrive(best[0], best[1]);
+  });
+  $('shapeSel').addEventListener('change', e => { state.shape = e.target.value; recompute(); });
+  $('edgeSel').addEventListener('change', e => { state.edge = e.target.value; recompute(); });
+  $('aspectNum').addEventListener('change', e => { const v = +e.target.value; if (isFinite(v)) { state.aspect = Math.min(PARAMS.aspectMax, Math.max(PARAMS.aspectMin, v)); e.target.value = state.aspect; recompute(); } });
+  $('sidesNum').addEventListener('change', e => { const v = Math.round(+e.target.value); if (isFinite(v)) { state.sides = Math.min(PARAMS.sidesMax, Math.max(PARAMS.sidesMin, v)); e.target.value = state.sides; recompute(); } });
+  for (const id of ['showNodes', 'showAntinodes', 'showBoth']) $(id).addEventListener('change', e => { if (e.target.checked) { state.show = e.target.value; render(); } });
+  $('soundBtn').addEventListener('click', toggleSound);
+  // Information pane: open with the question mark, close with the button, the Escape key, or a click outside the pane.
+  $('helpBtn').addEventListener('click', () => $('helpPane').showModal());
+  $('helpClose').addEventListener('click', () => $('helpPane').close());
+  $('helpPane').addEventListener('click', e => { if (e.target === $('helpPane')) $('helpPane').close(); });
+  const plate = $('plate');
+  const fromEvent = e => { const r = plate.getBoundingClientRect(), m = PARAMS.plateMargin; return [(e.clientX - r.left - m) / (r.width - 2 * m) * 2 - 1, 1 - (e.clientY - r.top - m) / (r.height - 2 * m) * 2]; };
+  let dragging = false;
+  plate.addEventListener('pointerdown', e => { dragging = true; plate.setPointerCapture(e.pointerId); const [x, y] = fromEvent(e); setDrive(x, y); });
+  plate.addEventListener('pointermove', e => { if (dragging) { const [x, y] = fromEvent(e); schedule(() => setDrive(x, y)); } });
+  plate.addEventListener('pointerup', () => { dragging = false; });
+  plate.addEventListener('pointercancel', () => { dragging = false; });
+  plate.addEventListener('keydown', e => {
+    const s = PARAMS.keyStep, d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
+    if (d) { e.preventDefault(); setDrive(state.x + d[0], state.y + d[1]); }
+  });
+  // Clicking the response curve sets the driving frequency.
+  $('response').addEventListener('click', e => {
+    const r = e.target.getBoundingClientRect(), u = (e.clientX - r.left - respGeom.L) / respGeom.pw;
+    if (u >= 0 && u <= 1) setFrequency(PARAMS.freqMin + u * (PARAMS.freqMax - PARAMS.freqMin));
+  });
+  $('response').style.cursor = 'pointer';
+  addEventListener('resize', () => schedule(render));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+function start(saved) {
+  if (saved && isFinite(saved.x) && isFinite(saved.y) && isFinite(saved.f)) { state.x = saved.x; state.y = saved.y; state.f = saved.f; }
+  if (saved && ['nodes', 'antinodes', 'both'].includes(saved.show)) { state.show = saved.show; $({ nodes: 'showNodes', antinodes: 'showAntinodes', both: 'showBoth' }[saved.show]).checked = true; }
+  if (saved && ['circle', 'ellipse', 'square', 'rectangle', 'triangle', 'polygon'].includes(saved.shape)) { state.shape = saved.shape; $('shapeSel').value = saved.shape; }
+  if (saved && ['free', 'supported', 'clamped'].includes(saved.edge)) { state.edge = saved.edge; $('edgeSel').value = saved.edge; }
+  if (saved && saved.aspect >= PARAMS.aspectMin && saved.aspect <= PARAMS.aspectMax) { state.aspect = saved.aspect; $('aspectNum').value = saved.aspect; }
+  if (saved && saved.sides >= PARAMS.sidesMin && saved.sides <= PARAMS.sidesMax) { state.sides = Math.round(saved.sides); $('sidesNum').value = state.sides; }
+  setup(); wire(); $('freqSlider').value = state.f; $('freqNumber').value = state.f.toFixed(1); setDrive(state.x, state.y);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

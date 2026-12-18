@@ -1,0 +1,30 @@
+free square, nu 0.3: degree 14, 120 functions, 120 kept, rigid 3, 900 points, 149 ms
+  computed  3.3671  4.8990  6.0676  8.7002  8.7002  15.2733  15.2733
+  reference 3.3670  4.8990  6.0675  8.7003  8.7003  15.2733  15.2733
+  largest relative difference 0.002%  PASS
+supported rectangle, b 0.6: degree 14, 120 functions, 120 kept, rigid 0, 1444 points, 198 ms
+  computed  9.3213  16.7235  29.0605  29.8830  37.2852  46.3323  49.6222  64.1524
+  reference 9.3213  16.7235  29.0605  29.8830  37.2852  46.3323  49.6222  64.1524
+  largest relative difference 0.000%  PASS
+clamped circle: degree 14, 120 functions, 120 kept, rigid 0, 722 points, 179 ms
+  computed  10.2158  21.2604  21.2604  34.8770  34.8770  39.7711
+  reference 10.2158  21.2600  21.2600  34.8770  34.8770  39.7710
+  largest relative difference 0.002%  PASS
+free circle, nu 0.3: degree 14, 120 functions, 120 kept, rigid 3, 450 points, 128 ms
+  computed  5.3583  5.3583  9.0031  12.4390  12.4390  20.4746  20.4746  21.8352  21.8352
+  reference 5.3580  5.3580  9.0030  12.4390  12.4390  20.4750  20.4750  21.8350  21.8350
+  largest relative difference 0.006%  PASS
+clamped square: degree 14, 120 functions, 120 kept, rigid 0, 2116 points, 196 ms
+  computed  8.9963  18.3485  18.3485  27.0542
+  reference 8.9962  18.3485  18.3485  27.0542
+  largest relative difference 0.001%  PASS
+supported triangle: degree 14, 120 functions, 110 kept, rigid 0, 972 points, 173 ms
+  computed  17.5460
+  reference 17.5460
+  largest relative difference 0.000%  PASS
+triangle free: 116 of 120 kept, rigid 3, 675 points, 163 ms, first lambda^2 11.395 11.798 11.798
+triangle clamped: 106 of 120 kept, rigid 0, 1323 points, 169 ms, first lambda^2 33.007 63.002 63.002
+polygon free: 120 of 120 kept, rigid 3, 1350 points, 176 ms, first lambda^2 6.267 6.267 10.752
+polygon clamped: 116 of 120 kept, rigid 0, 4374 points, 272 ms, first lambda^2 12.791 26.521 26.522
+ellipse supported: 120 of 120 kept, rigid 0, 578 points, 135 ms, first lambda^2 9.818 19.635 33.159
+clamp (0.9, 0.9) to triangle -> (0.268, 0.535), inside measure 0.0e+0

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<!-- A short page of the Chladni Plate Animator display page, shown in the viewer of index.html.
+     Written by site/make_pages.js; change the source text, not this file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the movie was made | Chladni Plate Animator</title>
+<link rel="stylesheet" href="../site.css">
+</head>
+<body class="page">
+<main>
+<h1>How the movie was made</h1>
+<p>The narration script is written first. For this movie Claude wrote it to the requirements of Duncan Carlsmith. The program <code>make_narration.py</code> synthesizes the voice. The program <code>capture.py</code> operates the page and saves the frames. The program <code>assemble.py</code> encodes the frames and adds the sound.</p>
+<h2>Narration script</h2>
+<p>The file <code>movie/narration_script.md</code> has one section for each scene. The programs require this form.</p>
+<ul>
+<li>The heading of a scene is one line that begins with <code>## </code>, followed by a label, a period, a space, and the name of the scene, as in <code>## Scene 7. Aspect ratio</code>. The programs number the scenes by their order in the file and write the name, the text after the first period and space, at the top of the movie panel. No other heading in the file may begin with <code>## </code>.
+</li>
+<li>The narration of a scene is one line that begins with <code>Narration. </code>. The rest of the line is spoken. The program <code>make_narration.py</code> stops if a scene has no such line.
+</li>
+<li>A line that begins with <code>Picture. </code> holds the actions that are done on the page in the scene. No program reads it. Claude wrote the scene functions of <code>capture.py</code> from these lines.
+</li></ul>
+<p>In this script, scenes 1 to 4 are the physics, scene 5 is the layout of the page, one control is operated in each of scenes 6 to 13 and 16 to 18, scenes 14 and 15 are the two plots, and scene 19 has other outlines.</p>
+<p>The program <code>assemble.py</code>, which writes the captions, ends a caption at a period, a question mark, or an exclamation mark that is followed by a space and a capital letter. A decimal number therefore stays in one caption. The program ends a caption early at an abbreviation whose period is followed by a capitalized word.</p>
+<p>The narration was checked with a prose checker of Duncan Carlsmith that is not part of this folder.</p>
+<h2>Voice</h2>
+<p>The voice is synthetic. The speech model is Kokoro version 1.0, an open model with 82 million parameters, run on the processor of the workspace through the Python package kokoro-onnx. No graphics processor is needed. The model files are <code>kokoro-v1.0.onnx</code> (326 MB) and <code>voices-v1.0.bin</code> (28 MB). They were downloaded from the release page of the kokoro-onnx project with these commands, run from the folder that holds this readme.</p>
+<pre><code>mkdir -p movie/voice_models
+cd movie/voice_models
+curl -L -O https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+curl -L -O https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin</code></pre>
+<p>The voice was chosen by ear. Claude first made a sample with the Piper model and the voice lessac, which Duncan Carlsmith judged unnatural. Claude then made samples of three Kokoro voices, am_michael, af_heart, and bm_george, with the same three sentences for each, and Duncan Carlsmith chose af_heart. The first letter of a Kokoro voice name is the accent (a for American, b for British) and the second is f or m for a female or male voice. A sample of a voice is made with a few lines of Python, run in <code>movie/</code>.</p>
+<pre><code>import soundfile as sf
+from kokoro_onnx import Kokoro
+k = Kokoro("voice_models/kokoro-v1.0.onnx", "voice_models/voices-v1.0.bin")
+print(sorted(k.get_voices()))
+samples, rate = k.create("The plate is driven at its corner.", voice="af_heart", speed=1.0, lang="en-us")
+sf.write("sample_af_heart.wav", samples, rate)</code></pre>
+<p>The program <code>movie/make_narration.py</code> reads the narration line of each scene and calls the model once for each scene, with the voice af_heart, the speaking rate 1.0 (the default of the model), and American English pronunciation. It writes one sound file for each scene, <code>movie/audio/scene_NN.wav</code>, at the 24000 samples per second that the model returns. It also writes <code>movie/audio/durations.json</code>, which has the heading, the narration, the length of the speech in seconds, and the sample rate of each scene. The program synthesized the 19 scenes, 249 seconds of speech, in about 3 minutes.</p>
+<p>A scene has its own sound file so that the text of one scene can be changed and synthesized again without the others. No word in this narration needed a respelling. If the model mispronounces a word, the word is respelled in the narration line as it sounds, for example a name written in syllables, and the scene is synthesized again.</p>
+<h2>Capture</h2>
+<p>The program <code>movie/capture.py</code> starts Chrome without a window through playwright, with a viewport of 1212 by 1040 CSS pixels and two device pixels for each CSS pixel, and opens <code>ChladniPlateAnimator.html</code>. One function for each scene then operates the page. The numerical settings of the program are in the table <code>P</code> at the top of the file. The class <code>Recorder</code> has the operations that the scene functions use. In the list, <code>r</code> is the recorder.</p>
+<p>A screenshot from a browser without a window has no pointer, so the program keeps the pointer position and draws a pointer arrow on each frame. In the scene functions, <code>PLATE</code> is the selector of the plate picture.</p>
+<p>Operations on the page.</p>
+<ul>
+<li><code>r.move(x, y, seconds)</code> moves the mouse along a path that starts and ends slowly, and records the motion. With <code>real=False</code> only the drawn arrow moves and no mouse event is sent to the page, which is used to point at a part of a picture.
+</li>
+<li><code>r.center(selector)</code> returns the center of an element in CSS pixels.
+</li>
+<li><code>r.click(selector)</code> moves the mouse to an element and clicks it. <code>r.press_at(x, y)</code> clicks at a position in CSS pixels.
+</li>
+<li><code>r.type_into(selector, text)</code> clicks a number box, moves the pointer below the box, selects the old content, types the characters one at a time, and presses Enter. With <code>recompute=True</code> it then waits for the new modes.
+</li>
+<li><code>r.spin(selector, direction, times, pause)</code> clicks the upper or lower arrow of a number box.
+</li>
+<li><code>r.drag_drive(points, seconds)</code> presses the mouse on the plate and drags the drive point through a list of positions.
+</li>
+<li><code>r.choose(select, value)</code> moves the pointer to a menu, draws the click mark, and sets the value of the menu through playwright. The open list of a menu is not drawn by Chrome without a window, so the list is absent from the movie.
+</li>
+<li><code>r.sweep(f0, f1, seconds)</code> moves the frequency slider. At each step it calls the page function <code>setFrequency</code>, which also moves the thumb of the slider, and it draws the pointer on the thumb.
+</li>
+<li><code>r.setup(...)</code> puts the page in the starting state of a scene, without recording. The page function of the same name is called inside it.
+</li>
+<li><code>r.wait_modes()</code> waits until the page has recomputed the modes. A line that begins with the word Computed is written in the page when the modes are ready, and the program waits for that line.
+</li></ul>
+<p>What is drawn on the frame.</p>
+<ul>
+<li><code>r.ring(selector, ...)</code> sets an orange ring around one or more elements, and <code>r.ring()</code> removes it.
+</li>
+<li><code>r.zoom(target, ...)</code> sets the magnified views of the panel. A target is a selector, a tuple of selectors (the box around all of them), or <code>("follow", width, height)</code> for a box that follows the pointer. <code>r.zoom()</code> removes the views.
+</li>
+<li><code>r.cx</code> and <code>r.cy</code> are the position of the drawn pointer. A scene function sets them to place the pointer without recording a motion. <code>r.pointer = False</code> hides the pointer.
+</li>
+<li><code>r.card(title, line, seconds)</code> records a title card that fills the frame.
+</li></ul>
+<p>Time.</p>
+<ul>
+<li><code>r.frame(hold)</code> records the present picture for a number of movie frames, and <code>r.rest(seconds)</code> does the same for a time in seconds.
+</li>
+<li><code>r.until(fraction)</code> holds the picture until a stated fraction of the scene has passed.
+</li>
+<li><code>r.share(parts)</code> returns the time that remains in the scene divided by a number of equal pauses, and never less than 0.5 seconds.
+</li>
+<li><code>r.end_scene()</code> holds the last picture until the planned length of the scene has passed.
+</li>
+<li><code>r.begin_scene(n)</code>, which the main program calls, starts a scene and removes the orange ring and the magnified views of the scene before it.
+</li></ul>
+<p>After each step the program takes a screenshot of the viewport and composes one frame of 1920 by 1080 pixels with the Pillow package.</p>
+<ol>
+<li>The pointer arrow, the click mark, and the orange ring are drawn on the screenshot.
+</li>
+<li>The screenshot is reduced to the full height of the frame and placed at the left. The controls, the plate, and both plots are therefore in view in every frame except the two title cards, which fill the frame. The page is 22 CSS pixels taller than the viewport, and only empty space below the plots is cut.
+</li>
+<li>A panel fills the rest of the width. The name of the scene is written at its top. Below the name are the magnified views, cut from the same screenshot. Most scenes have one or two. A view that would be smaller than its original is left out.
+</li></ol>
+<p>Each frame is saved as <code>movie/frames/sNN_kkkk.jpg</code> together with a hold length, the number of movie frames for which it stays on the screen. A still picture is one file with a long hold. During a motion of the pointer, a drag, or a sweep of the slider, the program saves 15 frames for each second and holds each for 2 movie frames. The 291 seconds of the movie come from 1424 saved frames. The program captured the 19 scenes in about 6 minutes.</p>
+<p>In a full capture the program writes <code>movie/shots.json</code> and <code>movie/tone.json</code>. The first has the list of frames and hold lengths of each scene, the movie frame at which each scene starts, and the frame rate. The second has the times and frequencies of the tone in the scene on the Sound button.</p>
+<p>The program can be tested without a full capture, and neither test command changes the results of a full capture.</p>
+<ul>
+<li><code>python3 capture.py probe</code> prints the position and the dimensions in CSS pixels of each main part of the page and saves three test frames in <code>movie/frames_probe/</code>. The test frames are for a check of the composition, the orange ring, and the magnified views. The sound files of the narration must exist, because the program reads their lengths first.
+</li>
+<li><code>python3 capture.py 7 8</code> captures only the listed scenes, into <code>movie/frames_partial/</code>, <code>shots_partial.json</code>, and <code>tone_partial.json</code>. The command <code>python3 assemble.py partial</code> then writes <code>movie/build/partial.mp4</code> with those scenes and their narration.
+</li></ul>
+<h2>An annotated scene</h2>
+<p>The function for the scene on the aspect ratio is typical. The lines that only print a check are left out here.</p>
+<pre><code>def scene_07(r):
+    r.setup(shape="square", x=0.3, y=0.2, f=500)
+    r.zoom(("label[for=shapeSel]", "#shapeSel"), PLATE)
+    r.cx, r.cy = r.center("#edgeSel")
+    r.rest(0.8)
+    r.choose("#shapeSel", "ellipse")
+    r.ring("#aspectBox")
+    r.zoom(("label[for=shapeSel]", "#shapeSel", "#aspectBox"), PLATE)
+    r.until(0.50)
+    r.type_into("#aspectNum", "0.9", recompute=True)
+    r.until(0.78)
+    r.spin("#aspectNum", -1, 8, 0.45)
+    r.ring()
+    r.end_scene()</code></pre>
+<ol>
+<li><code>setup</code> starts the scene with the square plate, the drive point at (0.3, 0.2), and 500 Hz.
+</li>
+<li><code>zoom</code> puts two views in the panel, the outline menu with its label and the plate.
+</li>
+<li>The pointer is placed on the edge menu without a recorded motion, and the picture rests for 0.8 seconds while the narration starts.
+</li>
+<li><code>choose</code> moves the pointer to the outline menu and sets it to ellipse. The aspect ratio box appears on the page.
+</li>
+<li><code>ring</code> sets the orange ring around the box, and the first view is widened to include it.
+</li>
+<li><code>until(0.50)</code> holds the picture until half of the scene has passed, where the sentence on typing begins.
+</li>
+<li><code>type_into</code> types 0.9 and presses Enter, and waits for the new modes.
+</li>
+<li><code>until(0.78)</code> holds the picture until the sentence on the arrows begins.
+</li>
+<li><code>spin</code> clicks the lower arrow eight times with 0.45 seconds between clicks.
+</li>
+<li>The orange ring is removed, and <code>end_scene</code> holds the last picture until the narration has ended.
+</li></ol>
+<h2>Synchronization of voice and picture</h2>
+<p>The picture is fitted to the voice, scene by scene, during the capture. No editing program was used afterward to shift the sound or the picture.</p>
+<ol>
+<li>The voice is made first, so <code>capture.py</code> has the length of the speech of every scene.
+</li>
+<li>The planned length of a scene is the length of its speech plus 0.4 seconds before the speech and 0.8 seconds after it. A scene function places its actions inside that time with <code>until</code>, <code>share</code>, and <code>end_scene</code>. If the actions of a scene need more time than its speech, the scene is longer.
+</li>
+<li>The fractions passed to <code>until</code> were chosen by reading the narration of the scene and estimating, from the position of a sentence in the text, where the sentence about an action begins. They were then adjusted after a look at the stills. This alignment is by sentence and is approximate. No program measured the time of each spoken word.
+</li>
+<li><code>capture.py</code> records the movie frame at which each scene starts. <code>assemble.py</code> places the speech of a scene at that frame divided by 30, plus 0.4 seconds.
+</li>
+<li>In the scene on the Sound button, <code>capture.py</code> records the time and the frequency at each step of the slider and at each press of a button. <code>assemble.py</code> computes a sine tone whose frequency passes through those values, so the pitch in the sound track agrees with the frequency on the screen. The sound of the page itself is not recorded.
+</li></ol>
+<p>The speech lasts 249 seconds. The 1.2 seconds before and after the speech of each of the 19 scenes are 23 seconds more. The other 19 seconds of the movie are the two title cards and the extra time of scenes whose actions are longer than their speech.</p>
+<h2>Assembly</h2>
+<p>The program <code>movie/assemble.py</code> makes the movie in this order.</p>
+<ol>
+<li>For each scene it writes a list of the frame files and their durations and encodes one file <code>movie/build/scene_NN.mp4</code> with ffmpeg. The frame count of each file is compared with the expected count, and the program stops with a nonzero exit status if a count is wrong.
+<pre><code>ffmpeg -f concat -safe 0 -i scene_NN.txt -vf fps=30,format=yuv420p -frames:v COUNT -c:v libx264 -crf 18 -preset veryfast -r 30 scene_NN.mp4</code></pre>
+</li>
+<li>It joins the scene files without encoding them again.
+<pre><code>ffmpeg -f concat -safe 0 -i all.txt -c copy picture.mp4</code></pre>
+</li>
+<li>It builds the sound track with numpy. The track starts as silence of the length of the picture. The speech of each scene is added at its start time, the tone is added at an amplitude of 0.045, and the whole track is scaled so that its peak is 0.9 of full scale. The track is written to <code>movie/build/sound.wav</code>.
+</li>
+<li>It adds the sound to the picture, again without encoding the picture, and writes the movie.
+<pre><code>ffmpeg -i picture.mp4 -i sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -movflags +faststart "Chladni Plate Animator walkthrough.mp4"</code></pre>
+</li></ol>
+<p>The program also writes the caption file. Each sentence of the narration is one caption. The speech time of a scene is divided among its sentences in proportion to their lengths in characters.</p>
+<h2>Commands in order</h2>
+<p>The commands are run in the folder <code>movie/</code>. The voice models must be present first.</p>
+<pre><code>python3 make_narration.py
+python3 capture.py
+python3 assemble.py</code></pre>
+<p>The program <code>site/make_pages.js</code> then writes the short pages of the display page and the captions in WebVTT form, the caption format of web browsers. It is run from the folder that holds this readme.</p>
+<pre><code>node site/make_pages.js</code></pre>
+<h2>The process for another page</h2>
+<p>The page must meet these conditions.</p>
+<ul>
+<li>Every control has an <code>id</code>, so that a scene function can name it by a selector.
+</li>
+<li>The page script is an ordinary script, not a module, and its state and its state-setting functions are in the global scope. The capture program calls them through playwright to start each scene from a known state. For a page built with a framework, the state must be set through the controls instead.
+</li>
+<li>If a calculation in the page is slow enough to be noticed after a change, a signal is written in the page when the calculation ends, and the program waits for it. In this page the signal is the line that begins with the word Computed. Without such a signal a fixed wait after each change is the alternative.
+</li>
+<li>The layout of the page stays fixed while its controls are used. In the first capture of this page, the control panel changed its height when the printed position of the drive point changed its number of characters, and the orange rings and the magnified views were then in the wrong place. The page was changed to three fixed rows of controls.
+</li></ul>
+<p>Parts of <code>capture.py</code> are general and can be kept. They are the composition of the frame (<code>compose</code>, <code>save</code>, <code>frame</code>, <code>card</code>), the pointer operations (<code>move</code>, <code>click</code>, <code>press_at</code>, <code>type_into</code>, <code>spin</code>, <code>choose</code>), <code>ring</code>, <code>zoom</code>, the time helpers, and the main program.</p>
+<p>Other parts belong to this page and must be written again.</p>
+<ul>
+<li>The entries <code>plate_margin</code>, <code>freq_min</code>, <code>freq_max</code>, <code>resp_left</code>, <code>resp_right</code>, <code>slider_inset</code>, and <code>spin_inset</code> of the table <code>P</code>.
+</li>
+<li>The operations <code>plate_xy</code>, <code>slider_xy</code>, <code>response_x</code>, <code>drag_drive</code>, <code>sweep</code>, <code>setup</code>, <code>wait_modes</code>, <code>natural</code>, and <code>freq</code> of the recorder.
+</li>
+<li>The scene functions, and the block of the main program that makes the probe frames.
+</li></ul>
+<p>The margins of the response plot are the numbers in the drawing function of the page. The thumb of a slider in Chrome is 16 pixels wide, so its center is 8 pixels from the end of the slider. The arrows of a number box were located on an enlarged screenshot. Each of these pixel numbers was then checked on the probe frames and by printing the state of the page after the action.</p>
+<p>The viewport is chosen so that every control and picture of the page is in view without scrolling. The probe prints the height of the page for this purpose. For this page the viewport is 22 CSS pixels shorter than the page, and only empty space is cut. A page that needs scrolling needs scroll steps in its scene functions, which this program does not have.</p>
+<p>The steps for a new page are these.</p>
+<ol>
+<li>Write the narration script, one scene for each idea or control, and synthesize it. Listen to the result and correct the text before any picture is made.
+</li>
+<li>Copy <code>capture.py</code>, change the page-specific parts listed above, and write one function for each scene.
+</li>
+<li>Run the probe and look at the test frames.
+</li>
+<li>Capture two or three scenes with the partial command, assemble them, and watch the result.
+</li>
+<li>Run the full capture and the assembly.
+</li>
+<li>Extract stills from the finished movie and look at one or more from each scene.
+<pre><code>ffmpeg -ss 95 -i "Chladni Plate Animator walkthrough.mp4" -frames:v 1 still.png</code></pre>
+</li></ol>
+<p>A page without sound of its own needs no change to <code>assemble.py</code>. With an empty tone list, the sound track has the speech alone.</p>
+<h2>Limits of the movie</h2>
+<ul>
+<li>The open list of a menu is not drawn.
+</li>
+<li>The slider is moved through the page function <code>setFrequency</code>. The mouse does not drag the thumb.
+</li>
+<li>Claude cannot hear. The amplitudes of the voice and of the tone were set by the numbers given under Assembly and were not judged by ear. The agreement of each spoken sentence with the action on the screen was not judged by ear either.
+</li>
+<li>The match of speech and action is by sentence, as stated under Synchronization.
+</li>
+<li><code>type_into</code> selects the old content of a box with the key that playwright names ControlOrMeta, which is Control on Linux and Windows and Command on a Mac. Only Linux was tried.
+</li></ul>
+</main>
+</body>
+</html>

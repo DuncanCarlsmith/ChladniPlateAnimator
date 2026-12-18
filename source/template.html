@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chladni Plate Animator</title>
+<meta name="claude:search" content="Chladni Plate Animator: an interactive physics page for a vibrating Chladni plate. The viewer chooses the outline (circle, ellipse, square, rectangle, triangle, polygon) and the edge condition (free, supported, clamped), drags the drive point over the plate and sets the driving frequency, and the page redraws the nodes and antinodes, the response curve and a bar chart of mode amplitudes. A question mark button opens a pane that describes the controls and the physics. Also called a Chladni figure simulator or plate vibration mode explorer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout idea: plate on the left at full height, two stacked charts on the right, one control strip above. */
+:root{--bg:#f4f5f7;--panel:#ffffff;--ink:#1b2230;--muted:#5d6878;--line:#d5dae2;--accent:#c2410c;--series:#1f5fa8;--plate:#14171d;--sand:#efe3c2;--powder:#6fc3ee;--up:#b23a2f;--down:#2b62a8;
+--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151b;--panel:#1b2029;--ink:#e6e9ef;--muted:#9aa5b5;--line:#343c4a;--accent:#fb923c;--series:#7db4f0;--up:#e07a6e;--down:#74a6e6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151b;--panel:#1b2029;--ink:#e6e9ef;--muted:#9aa5b5;--line:#343c4a;--accent:#fb923c;--series:#7db4f0;--up:#e07a6e;--down:#74a6e6}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
+h1,h2{text-wrap:balance;margin:0}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header h1{font-size:24px;font-weight:600}
+.copy{margin:2px 0 0;color:var(--muted);font-size:14px}
+#helpBtn{width:36px;height:36px;border-radius:50%;padding:0;font-size:19px;font-weight:600;flex:none}
+.tag{display:inline-block;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:8px;color:var(--muted);vertical-align:middle}
+</style>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Chladni Plate Animator</h1>
+    <p class="copy">Copyright &copy; 2026 Duncan Carlsmith</p>
+  </div>
+  <button id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="helpPane" aria-label="Information about this page" title="Information">?</button>
+</header>
+
+<style>
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+#driveReadout{white-space:pre}
+.controls label{font-weight:500}
+.controls [role=radiogroup] label{font-weight:400;display:inline-flex;gap:4px;align-items:center}
+.controls input[type=radio]{accent-color:var(--accent)}
+.freq{display:flex;align-items:center;gap:10px;flex:1 1 420px;min-width:0}
+.freq input[type=range]{flex:1 1 auto;min-width:120px;accent-color:var(--accent)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+input[type=number]{font:inherit;font-family:var(--mono);width:8.5ch;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+#aspectNum,#sidesNum{width:6.5ch}
+button{font:inherit;padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+.group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<section class="controls" aria-label="Controls">
+  <div class="row">
+    <div class="group">
+      <label for="shapeSel">Outline</label>
+      <select id="shapeSel">
+        <option value="circle">circle</option><option value="ellipse">ellipse</option><option value="square" selected>square</option>
+        <option value="rectangle">rectangle</option><option value="triangle">triangle</option><option value="polygon">regular polygon</option>
+      </select>
+      <span id="aspectBox" hidden><label for="aspectNum">aspect ratio</label> <input id="aspectNum" type="number" min="0.4" max="1" step="0.05" value="0.6"></span>
+      <span id="sidesBox" hidden><label for="sidesNum">sides</label> <input id="sidesNum" type="number" min="5" max="8" step="1" value="6"></span>
+      <label for="edgeSel">Edge</label>
+      <select id="edgeSel"><option value="free" selected>free</option><option value="supported">supported</option><option value="clamped">clamped</option></select>
+    </div>
+    <div class="group" role="radiogroup" aria-label="Show on the plate">
+      <span>Show</span>
+      <label><input type="radio" name="show" id="showNodes" value="nodes" checked> nodes</label>
+      <label><input type="radio" name="show" id="showAntinodes" value="antinodes"> antinodes</label>
+      <label><input type="radio" name="show" id="showBoth" value="both"> both</label>
+    </div>
+    <div class="group">
+      <button id="soundBtn" type="button" aria-pressed="false">Sound: off</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="freq">
+      <label for="freqSlider">Driving frequency</label>
+      <input id="freqSlider" type="range" min="20" max="1500" step="0.1" value="400">
+      <input id="freqNumber" type="number" min="20" max="1500" step="0.1" value="400" aria-label="Driving frequency in hertz"> <span>Hz</span>
+    </div>
+    <div class="group">
+      <button id="prevRes" type="button">Previous resonance</button>
+      <button id="nextRes" type="button">Next resonance</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <span>Drive point <span class="num" id="driveReadout"></span></span>
+      <button id="toCenter" type="button">Center</button>
+      <button id="toEdge" type="button">Middle of a side</button>
+      <button id="toCorner" type="button">Corner</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.card h2{font-size:15px;font-weight:600;margin-bottom:8px}
+.plateBox{position:relative;width:100%;aspect-ratio:1/1;touch-action:none;cursor:crosshair}
+.plateBox canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:10px;border-radius:2px}
+.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.chart{width:100%;display:block}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.thumb{display:flex;gap:8px;align-items:center;font-size:13px}
+.thumb canvas{width:72px;height:72px;border:1px solid var(--line);border-radius:3px}
+.thumb b{font-weight:600}
+</style>
+<section class="main">
+  <div class="card">
+    <h2>Nodes and antinodes of the driven plate</h2>
+    <div class="plateBox" id="plateBox">
+      <canvas id="plate" tabindex="0" aria-label="Plate. Drag to move the drive point; arrow keys also move it."></canvas>
+    </div>
+    <div class="legend">
+      <span id="legNodes"><i class="sw" style="background:var(--sand)"></i>nodes (small displacement)</span>
+      <span id="legAnti"><i class="sw" style="background:var(--powder)"></i>antinodes (large displacement)</span>
+      <span><i class="sw" style="background:var(--plate);border:1px solid var(--line)"></i>rest of the plate</span>
+      <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--muted)" stroke-width="2"/></svg>edge of the plate</span>
+      <span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="9" cy="9" r="1.6" fill="var(--accent)"/></svg>drive point</span>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="card">
+      <h2>Displacement of the drive point against driving frequency</h2>
+      <canvas class="chart" id="response" height="250"></canvas>
+      <div class="legend">
+        <span><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--series)" stroke-width="2"/></svg>response</span>
+        <span><svg width="12" height="10" aria-hidden="true"><path d="M1 1h10L6 9z" fill="var(--series)"/></svg>natural frequency, mode moves at the drive point</span>
+        <span><svg width="12" height="10" aria-hidden="true"><path d="M1.5 1.5h9L6 8.5z" fill="none" stroke="var(--muted)" stroke-width="1.2"/></svg>natural frequency, mode does not move there</span>
+        <span><svg width="10" height="12" aria-hidden="true"><line x1="5" y1="0" x2="5" y2="12" stroke="var(--accent)" stroke-width="2"/></svg>driving frequency</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Amplitude of each mode at the driving frequency</h2>
+      <canvas class="chart" id="bars" height="190"></canvas>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--series)"></i>mode amplitude</span>
+        <span><i class="sw" style="background:var(--accent)"></i>three largest elastic modes</span>
+        <span>R: the rigid motions combined (free edge only)</span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--up)"></i>displaced up</span>
+        <span><i class="sw" style="background:var(--down)"></i>displaced down</span>
+        <span><i class="sw" style="background:#f2f2f2;border:1px solid var(--line)"></i>nodal lines</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#helpPane{width:min(780px,92vw);max-height:88vh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);overflow:hidden}
+#helpPane::backdrop{background:rgba(10,14,22,.5)}
+.helpHead{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.helpHead h2{font-size:22px;font-weight:600}
+.helpBody{overflow-y:auto;max-height:calc(88vh - 84px);padding:2px 20px 20px}
+.helpBody h3{font-size:16px;font-weight:600;margin:18px 0 6px}
+.helpBody p{margin:0 0 9px;max-width:72ch}
+.helpBody ul{margin:0 0 9px;padding-left:20px;max-width:72ch}
+.helpBody li{margin-bottom:5px}
+.helpBody a{color:var(--series)}
+.eq{font-family:var(--mono);font-size:13.5px;margin:4px 0 10px 12px;overflow-x:auto;white-space:pre}
+</style>
+<dialog id="helpPane" aria-labelledby="helpTitle">
+  <div class="helpHead">
+    <div>
+      <h2 id="helpTitle">Chladni Plate Animator</h2>
+      <p class="copy">Copyright &copy; 2026 Duncan Carlsmith</p>
+    </div>
+    <button id="helpClose" type="button">Close</button>
+  </div>
+  <div class="helpBody" tabindex="0">
+<!--INFO-->
+  </div>
+</dialog>
+</div>
+
+<script>
+/*SOLVER*/
+</script>
+<script>
+// Parameters of the page. Every number used below is named here.
+const PARAMS = {
+  halfSize: 0.12,            // m, half the side of the square plate
+  thickness: 0.001,          // m
+  youngModulus: 69e9,        // Pa, aluminum
+  density: 2700,             // kg/m^3, aluminum
+  poissonRatio: 0.33,        // aluminum
+  dampingRatio: 0.005,       // the same for every mode
+  polynomialDegree: 14,      // highest total degree of the trial functions
+  gridPoints: 200,           // points along each side of the pattern image
+  freqMin: 20, freqMax: 1500,// Hz, range of the driving frequency
+  responsePoints: 900,       // uniform frequencies in the response curve (natural frequencies are added)
+  responseDecades: 5,        // decades shown on the response axis
+  sandWidth: 0.22,           // sand shows where |w| is below about this fraction of the rms displacement
+  barsShown: 30,             // elastic modes in the bar chart
+  thumbCount: 3,             // mode pictures shown
+  movesTolerance: 1e-3,      // a mode moves at the drive point if |phi| exceeds this fraction of the largest
+  keyStep: 0.02,             // arrow-key step of the drive point, units of a
+  antinodeLevel: 2.0,        // antinodes show where |w|^2 exceeds about this multiple of its mean over the plate
+  antinodePower: 3,          // sharpness of the antinode threshold
+  soundGain: 0.08,           // loudness of the tone, 0 to 1
+  aspectMin: 0.4, aspectMax: 1,   // allowed aspect ratio of the ellipse and rectangle
+  sidesMin: 5, sidesMax: 8,       // allowed sides of the regular polygon
+  heldEdgeInset: 0.04,       // units of a; the drive point stays this far inside a supported or clamped edge
+  plateMargin: 14            // CSS pixels kept clear around the plate image for the drive marker
+};
+
+const state = { x: 0, y: 0, f: 400, show: 'nodes', shape: 'square', edge: 'free', aspect: 0.6, sides: 6 };
+let audio = null;
+let plateShape, modes, shapes, inside, insideCount, f1, natural, atDrive, movesAtDrive, curve, amp;
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// Frequency in hertz of the frequency parameter lambda^2 = 1.
+function unitFrequency() {
+  const P = PARAMS, D = P.youngModulus * P.thickness ** 3 / (12 * (1 - P.poissonRatio ** 2));
+  return Math.sqrt(D / (P.density * P.thickness)) / (2 * Math.PI * P.halfSize ** 2);
+}
+
+// Words for the plate of the present outline.
+function describePlate() {
+  const mm = v => (v * PARAMS.halfSize * 1000).toFixed(0), b = state.aspect;
+  return {
+    circle: `circle, diameter ${mm(2)} mm`,
+    ellipse: `ellipse, axes ${mm(2)} by ${mm(2 * b)} mm`,
+    square: `square, side ${mm(2)} mm`,
+    rectangle: `rectangle, ${mm(2)} by ${mm(2 * b)} mm`,
+    triangle: `equilateral triangle, side ${mm(Math.sqrt(3))} mm`,
+    polygon: `regular polygon of ${state.sides} sides, corners ${mm(1)} mm from the center`
+  }[state.shape];
+}
+
+// Compute the modes of the present outline and edge condition, and their shapes on the image grid.
+function setup() {
+  const t0 = performance.now();
+  plateShape = makeShape(state.shape, state.aspect, state.sides);
+  modes = solvePlate(plateShape, state.edge, PARAMS.polynomialDegree, PARAMS.poissonRatio);
+  const t1 = performance.now();
+  const grid = evaluateOnGrid(modes, PARAMS.gridPoints, modes.nM);
+  shapes = grid.shapes; inside = grid.inside; insideCount = inside.reduce((a, b) => a + b, 0);
+  const t2 = performance.now();
+  f1 = unitFrequency();
+  natural = Array.from(modes.Lambda, L => Math.sqrt(L) * f1);
+  $('timing').textContent = `Computed in this page: ${modes.nF} trial functions, ${modes.quadraturePoints} integration points, modes solved in ${(t1 - t0).toFixed(0)} ms, mode shapes evaluated on a ${PARAMS.gridPoints} by ${PARAMS.gridPoints} grid in ${(t2 - t1).toFixed(0)} ms.`;
+  const P = PARAMS;
+  $('plateLine').textContent = `Plate: aluminum ${describePlate()}, thickness ${(P.thickness * 1000).toFixed(0)} mm, ${state.edge} edge, damping ratio ${P.dampingRatio}. Lowest elastic mode: ${natural[modes.rigidCount].toFixed(1)} Hz.`;
+  const held = state.edge !== 'free', note = $('edgeNote');
+  note.hidden = !held;
+  note.textContent = held ? `A ${state.edge} edge cannot move, so a force applied there excites nothing. The drive point is kept ${P.heldEdgeInset} a inside the edge.` : '';
+  $('aspectBox').hidden = !(state.shape === 'ellipse' || state.shape === 'rectangle');
+  $('sidesBox').hidden = state.shape !== 'polygon';
+  const round = plateShape.kind === 'ellipse';
+  // The edge and corner buttons apply only to an edge that can move.
+  $('toCorner').hidden = round || held; $('toEdge').hidden = held; $('toEdge').textContent = round ? 'Edge' : 'Middle of a side';
+}
+
+// Recompute the modes after a change of outline or edge condition, then redraw.
+function recompute() {
+  $('timing').textContent = 'Computing the modes.';
+  setTimeout(() => { setup(); setDrive(state.x, state.y); }, 20);
+}
+
+// Recompute everything that depends on the drive point.
+function updateDrivePoint() {
+  atDrive = modesAtPoint(modes, state.x, state.y);
+  let big = 0; for (const v of atDrive) big = Math.max(big, Math.abs(v));
+  movesAtDrive = Array.from(atDrive, v => Math.abs(v) > PARAMS.movesTolerance * big);
+  // Frequencies of the curve: a uniform list plus every natural frequency in range.
+  const P = PARAMS, fs = [];
+  for (let k = 0; k < P.responsePoints; k++) fs.push(P.freqMin + (P.freqMax - P.freqMin) * k / (P.responsePoints - 1));
+  for (let n = modes.rigidCount; n < modes.nM; n++) {
+    const fn = natural[n];
+    if (fn > P.freqMin && fn < P.freqMax) for (const s of [-2, -1, -0.5, 0, 0.5, 1, 2]) fs.push(fn * (1 + s * P.dampingRatio));
+  }
+  fs.sort((a, b) => a - b);
+  const mag = fs.map(f => {
+    const Ld = (f / f1) ** 2; let re = 0, im = 0;
+    for (let n = 0; n < modes.nM; n++) {
+      const dr = modes.Lambda[n] - Ld, di = 2 * P.dampingRatio * Math.sqrt(modes.Lambda[n] * Ld), den = dr * dr + di * di, p2 = atDrive[n] * atDrive[n];
+      re += p2 * dr / den; im -= p2 * di / den;
+    }
+    return Math.hypot(re, im);
+  });
+  curve = { fs, mag, max: Math.max(...mag) };
+  // Format without a negative zero.
+  const fx = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d), cm = v => fx(v * PARAMS.halfSize * 100, 1);
+  // Pad each number to a fixed width, so that the line keeps its length.
+  const pad = t => t.padStart(5);
+  $('driveReadout').textContent = `x ${pad(fx(state.x, 2))} a, y ${pad(fx(state.y, 2))} a (${pad(cm(state.x))} cm, ${pad(cm(state.y))} cm)`;
+}
+
+// Recompute the amplitudes at the present frequency and draw every view.
+function render() {
+  amp = drivenAmplitudes(modes, atDrive, (state.f / f1) ** 2, PARAMS.dampingRatio);
+  drawPlate(); drawResponse(); drawBars();
+  if (audio) audio.osc.frequency.setTargetAtTime(state.f, audio.ctx.currentTime, 0.02);
+  window.claude?.hot?.snapshot?.(() => ({ ...state }));
+}
+
+// Size a canvas for the device pixel ratio and return its context and CSS size.
+function fit(canvas, cssH) {
+  const r = window.devicePixelRatio || 1, w = canvas.clientWidth, h = cssH || canvas.clientHeight;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  const ctx = canvas.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, w, h };
+}
+const hexRGB = h => { const v = parseInt(h.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+
+// Sand pattern: sum the modes with their complex amplitudes and show where |w| is small.
+const off = document.createElement('canvas');
+function drawPlate() {
+  const G = PARAMS.gridPoints, nP = G * G;
+  const re = new Float32Array(nP), im = new Float32Array(nP);
+  for (let n = 0; n < modes.nM; n++) {
+    const a = amp.re[n], b = amp.im[n], s = shapes[n];
+    for (let p = 0; p < nP; p++) { re[p] += a * s[p]; im[p] += b * s[p]; }
+  }
+  let sum = 0; const m2 = new Float32Array(nP);
+  for (let p = 0; p < nP; p++) { m2[p] = re[p] * re[p] + im[p] * im[p]; if (inside[p]) sum += m2[p]; }
+  const antiScale = 1 / (PARAMS.antinodeLevel * (sum / insideCount) + 1e-300);
+  const showN = state.show !== 'antinodes', showA = state.show !== 'nodes', c2 = hexRGB(css('--powder'));
+  $('legNodes').hidden = !showN; $('legAnti').hidden = !showA;
+  const scale = 1 / (PARAMS.sandWidth ** 2 * (sum / insideCount) + 1e-300);
+  off.width = off.height = G;
+  const octx = off.getContext('2d'), img = octx.createImageData(G, G);
+  const c0 = hexRGB(css('--plate')), c1 = hexRGB(css('--sand'));
+  for (let p = 0; p < nP; p++) {
+    // Node brightness falls off with |w|; antinode brightness rises toward the largest |w|.
+    const t = showN ? Math.exp(-m2[p] * scale) : 0, u = showA ? 1 - Math.exp(-((m2[p] * antiScale) ** PARAMS.antinodePower)) : 0;
+    for (let q = 0; q < 3; q++) img.data[4 * p + q] = c0[q] + (c1[q] - c0[q]) * t + (c2[q] - c0[q]) * u;
+    img.data[4 * p + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  const { ctx, w, h } = fit($('plate'));
+  const m = PARAMS.plateMargin;
+  ctx.clearRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  // Draw the image inside the outline only, then the outline itself.
+  const outline = () => { ctx.beginPath(); plateShape.vertices.forEach(([x, y], k) => { const X = m + (x + 1) / 2 * (w - 2 * m), Y = m + (1 - y) / 2 * (h - 2 * m); k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath(); };
+  ctx.save(); outline(); ctx.clip(); ctx.drawImage(off, m, m, w - 2 * m, h - 2 * m); ctx.restore();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = css('--muted'); outline(); ctx.stroke();
+  // Drive point marker: a ring with a center dot.
+  const px = m + (state.x + 1) / 2 * (w - 2 * m), py = m + (1 - state.y) / 2 * (h - 2 * m), acc = css('--accent');
+  ctx.lineWidth = 5; ctx.strokeStyle = css('--panel'); ctx.beginPath(); ctx.arc(px, py, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = acc; ctx.beginPath(); ctx.arc(px, py, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(px, py, 2.4, 0, 2 * Math.PI); ctx.fill();
+}
+
+// Response curve on a logarithmic vertical axis, with the natural frequencies marked in a strip above the frame.
+let respGeom = null;
+function drawResponse() {
+  const { ctx, w, h } = fit($('response'), 250), P = PARAMS;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), series = css('--series'), acc = css('--accent');
+  ctx.clearRect(0, 0, w, h);
+  const L = 58, R = 24, T = 18, B = 40, pw = w - L - R, ph = h - T - B;
+  const X = f => L + (f - P.freqMin) / (P.freqMax - P.freqMin) * pw;
+  const Y = v => T + Math.min(1, -Math.log10(Math.max(v / curve.max, 10 ** -P.responseDecades)) / P.responseDecades) * ph;
+  respGeom = { L, pw };
+  ctx.font = '12px ' + css('--mono'); ctx.textBaseline = 'middle';
+  // Grid and tick labels.
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.fillStyle = muted;
+  for (let d = 0; d <= P.responseDecades; d++) {
+    const y = T + d / P.responseDecades * ph; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(d === 0 ? '1' : '1e-' + d, L - 6, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let f = 0; f <= P.freqMax; f += 250) { if (f < P.freqMin) continue; const x = X(f); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke(); ctx.fillText(String(f), x, T + ph + 5); }
+  ctx.fillStyle = ink; ctx.font = '13px ' + css('--sans');
+  ctx.fillText('driving frequency (Hz)', L + pw / 2, T + ph + 22);
+  ctx.save(); ctx.translate(13, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('relative displacement', 0, 0); ctx.restore();
+  // Response curve.
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  ctx.strokeStyle = series; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath();
+  curve.fs.forEach((f, k) => { const x = X(f), y = Y(curve.mag[k]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.restore();
+  // Natural frequencies, in the strip above the frame.
+  for (let n = modes.rigidCount; n < modes.nM; n++) {
+    const fn = natural[n]; if (fn < P.freqMin || fn > P.freqMax) continue;
+    const x = X(fn); ctx.beginPath(); ctx.moveTo(x - 4.5, 4); ctx.lineTo(x + 4.5, 4); ctx.lineTo(x, 13); ctx.closePath();
+    if (movesAtDrive[n]) { ctx.fillStyle = series; ctx.fill(); } else { ctx.strokeStyle = muted; ctx.lineWidth = 1.1; ctx.stroke(); }
+  }
+  // Driving frequency.
+  ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(state.f), T); ctx.lineTo(X(state.f), T + ph); ctx.stroke();
+  ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.strokeRect(L, T, pw, ph);
+}
+
+// Bar chart of mode amplitudes, and pictures of the largest elastic modes.
+function drawBars() {
+  const { ctx, w, h } = fit($('bars'), 190), P = PARAMS;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), series = css('--series'), acc = css('--accent');
+  ctx.clearRect(0, 0, w, h);
+  const rc = modes.rigidCount, vals = [];
+  let rigid = 0; for (let n = 0; n < rc; n++) rigid += amp.re[n] ** 2 + amp.im[n] ** 2;
+  vals.push(Math.sqrt(rigid));
+  for (let k = 0; k < P.barsShown; k++) vals.push(Math.hypot(amp.re[rc + k], amp.im[rc + k]));
+  const all = []; for (let n = rc; n < modes.nM; n++) all.push([Math.hypot(amp.re[n], amp.im[n]), n]);
+  all.sort((a, b) => b[0] - a[0]);
+  const top = all.slice(0, P.thumbCount), topSet = new Set(top.map(t => t[1] - rc + 1));
+  const big = Math.max(vals[0], all[0][0]) || 1;
+  const L = 58, R = 12, T = 10, B = 40, pw = w - L - R, ph = h - T - B, nb = vals.length, bw = pw / nb;
+  ctx.font = '12px ' + css('--mono'); ctx.strokeStyle = line; ctx.fillStyle = muted; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let t = 0; t <= 4; t++) { const y = T + ph - t / 4 * ph; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText((t / 4).toFixed(2), L - 6, y); }
+  vals.forEach((v, k) => {
+    const bh = v / big * ph; ctx.fillStyle = topSet.has(k) ? acc : series;
+    ctx.fillRect(L + k * bw + bw * 0.15, T + ph - bh, bw * 0.7, bh);
+  });
+  ctx.fillStyle = muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = '11px ' + css('--mono');
+  const every = bw >= 15 ? 1 : (bw >= 8 ? 5 : 10);
+  vals.forEach((v, k) => { if (k === 0) ctx.fillText('R', L + bw / 2, T + ph + 5); else if (k % every === 0) ctx.fillText(String(k), L + k * bw + bw / 2, T + ph + 5); });
+  ctx.fillStyle = ink; ctx.font = '13px ' + css('--sans');
+  ctx.fillText('mode number, in order of frequency', L + pw / 2, T + ph + 22);
+  ctx.save(); ctx.translate(13, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('relative amplitude', 0, 0); ctx.restore();
+  ctx.strokeStyle = muted; ctx.strokeRect(L, T, pw, ph);
+  // Pictures of the largest elastic modes.
+  const box = $('thumbs'); box.textContent = '';
+  const up = hexRGB(css('--up')), down = hexRGB(css('--down')), G = P.gridPoints;
+  for (const [v, n] of top) {
+    const c = document.createElement('canvas'); c.width = c.height = G;
+    const cx = c.getContext('2d'), img = cx.createImageData(G, G), s = shapes[n];
+    let mx = 0; for (let p = 0; p < G * G; p++) if (inside[p]) mx = Math.max(mx, Math.abs(s[p]));
+    for (let p = 0; p < G * G; p++) {
+      const t = Math.min(1, Math.abs(s[p]) / mx) ** 0.6, col = s[p] >= 0 ? up : down;
+      for (let q = 0; q < 3; q++) img.data[4 * p + q] = 242 + (col[q] - 242) * t;
+      img.data[4 * p + 3] = inside[p] ? 255 : 0;
+    }
+    cx.putImageData(img, 0, 0);
+    const d = document.createElement('div'); d.className = 'thumb';
+    const cap = document.createElement('span');
+    cap.innerHTML = `<b>mode ${n - rc + 1}</b><br><span class="num">${natural[n].toFixed(1)} Hz</span><br><span class="num">${(v / big).toFixed(2)}</span> relative`;
+    d.append(c, cap); box.append(d);
+  }
+}
+
+// Controls.
+function setFrequency(f) {
+  state.f = Math.min(PARAMS.freqMax, Math.max(PARAMS.freqMin, f));
+  $('freqSlider').value = state.f; $('freqNumber').value = state.f.toFixed(1); render();
+}
+function setDrive(x, y) {
+  // Keep the point on the plate, and off an edge that cannot move.
+  const p = clampToShape(plateShape, Math.min(1, Math.max(-1, x)), Math.min(1, Math.max(-1, y)), state.edge === 'free' ? 0 : PARAMS.heldEdgeInset);
+  state.x = p[0]; state.y = p[1];
+  updateDrivePoint(); render();
+}
+let pending = null;
+function schedule(fn) { pending = fn; requestAnimationFrame(() => { if (pending) { const g = pending; pending = null; g(); } }); }
+function jump(dir) {
+  const list = []; for (let n = modes.rigidCount; n < modes.nM; n++) if (movesAtDrive[n] && natural[n] >= PARAMS.freqMin && natural[n] <= PARAMS.freqMax) list.push(natural[n]);
+  const eps = 0.06;
+  const next = dir > 0 ? list.find(f => f > state.f + eps) : [...list].reverse().find(f => f < state.f - eps);
+  if (next !== undefined) setFrequency(next);
+}
+// Start or stop a continuous sine tone at the driving frequency.
+function toggleSound() {
+  const btn = $('soundBtn');
+  try {
+    if (!audio) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = state.f; gain.gain.value = 0;
+      osc.connect(gain); gain.connect(ctx.destination); osc.start();
+      audio = { ctx, osc, gain, on: false };
+    }
+    audio.on = !audio.on; audio.ctx.resume();
+    audio.gain.gain.setTargetAtTime(audio.on ? PARAMS.soundGain : 0, audio.ctx.currentTime, 0.03);
+    btn.textContent = audio.on ? 'Sound: on' : 'Sound: off'; btn.setAttribute('aria-pressed', String(audio.on));
+  } catch (err) { btn.textContent = 'Sound is not available here'; }
+}
+function wire() {
+  $('freqSlider').addEventListener('input', e => schedule(() => setFrequency(+e.target.value)));
+  $('freqNumber').addEventListener('change', e => { if (isFinite(+e.target.value)) setFrequency(+e.target.value); });
+  $('prevRes').addEventListener('click', () => jump(-1));
+  $('nextRes').addEventListener('click', () => jump(1));
+  $('toCenter').addEventListener('click', () => setDrive(0, 0));
+  $('toEdge').addEventListener('click', () => {
+    // Ellipse: the end of the long axis. Polygon: the middle of the side farthest to the right.
+    if (plateShape.kind === 'ellipse') return setDrive(1, 0);
+    const v = plateShape.vertices; let best = null;
+    v.forEach((p, k) => { const q = v[(k + 1) % v.length], mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!best || mid[0] > best[0] + 1e-9) best = mid; });
+    setDrive(best[0], best[1]);
+  });
+  $('toCorner').addEventListener('click', () => {
+    // The corner farthest to the right, the upper one of two.
+    let best = null; for (const p of plateShape.vertices) if (!best || p[0] + 1e-3 * p[1] > best[0] + 1e-3 * best[1]) best = p;
+    setDrive(best[0], best[1]);
+  });
+  $('shapeSel').addEventListener('change', e => { state.shape = e.target.value; recompute(); });
+  $('edgeSel').addEventListener('change', e => { state.edge = e.target.value; recompute(); });
+  $('aspectNum').addEventListener('change', e => { const v = +e.target.value; if (isFinite(v)) { state.aspect = Math.min(PARAMS.aspectMax, Math.max(PARAMS.aspectMin, v)); e.target.value = state.aspect; recompute(); } });
+  $('sidesNum').addEventListener('change', e => { const v = Math.round(+e.target.value); if (isFinite(v)) { state.sides = Math.min(PARAMS.sidesMax, Math.max(PARAMS.sidesMin, v)); e.target.value = state.sides; recompute(); } });
+  for (const id of ['showNodes', 'showAntinodes', 'showBoth']) $(id).addEventListener('change', e => { if (e.target.checked) { state.show = e.target.value; render(); } });
+  $('soundBtn').addEventListener('click', toggleSound);
+  // Information pane: open with the question mark, close with the button, the Escape key, or a click outside the pane.
+  $('helpBtn').addEventListener('click', () => $('helpPane').showModal());
+  $('helpClose').addEventListener('click', () => $('helpPane').close());
+  $('helpPane').addEventListener('click', e => { if (e.target === $('helpPane')) $('helpPane').close(); });
+  const plate = $('plate');
+  const fromEvent = e => { const r = plate.getBoundingClientRect(), m = PARAMS.plateMargin; return [(e.clientX - r.left - m) / (r.width - 2 * m) * 2 - 1, 1 - (e.clientY - r.top - m) / (r.height - 2 * m) * 2]; };
+  let dragging = false;
+  plate.addEventListener('pointerdown', e => { dragging = true; plate.setPointerCapture(e.pointerId); const [x, y] = fromEvent(e); setDrive(x, y); });
+  plate.addEventListener('pointermove', e => { if (dragging) { const [x, y] = fromEvent(e); schedule(() => setDrive(x, y)); } });
+  plate.addEventListener('pointerup', () => { dragging = false; });
+  plate.addEventListener('pointercancel', () => { dragging = false; });
+  plate.addEventListener('keydown', e => {
+    const s = PARAMS.keyStep, d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
+    if (d) { e.preventDefault(); setDrive(state.x + d[0], state.y + d[1]); }
+  });
+  // Clicking the response curve sets the driving frequency.
+  $('response').addEventListener('click', e => {
+    const r = e.target.getBoundingClientRect(), u = (e.clientX - r.left - respGeom.L) / respGeom.pw;
+    if (u >= 0 && u <= 1) setFrequency(PARAMS.freqMin + u * (PARAMS.freqMax - PARAMS.freqMin));
+  });
+  $('response').style.cursor = 'pointer';
+  addEventListener('resize', () => schedule(render));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+  new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+function start(saved) {
+  if (saved && isFinite(saved.x) && isFinite(saved.y) && isFinite(saved.f)) { state.x = saved.x; state.y = saved.y; state.f = saved.f; }
+  if (saved && ['nodes', 'antinodes', 'both'].includes(saved.show)) { state.show = saved.show; $({ nodes: 'showNodes', antinodes: 'showAntinodes', both: 'showBoth' }[saved.show]).checked = true; }
+  if (saved && ['circle', 'ellipse', 'square', 'rectangle', 'triangle', 'polygon'].includes(saved.shape)) { state.shape = saved.shape; $('shapeSel').value = saved.shape; }
+  if (saved && ['free', 'supported', 'clamped'].includes(saved.edge)) { state.edge = saved.edge; $('edgeSel').value = saved.edge; }
+  if (saved && saved.aspect >= PARAMS.aspectMin && saved.aspect <= PARAMS.aspectMax) { state.aspect = saved.aspect; $('aspectNum').value = saved.aspect; }
+  if (saved && saved.sides >= PARAMS.sidesMin && saved.sides <= PARAMS.sidesMax) { state.sides = Math.round(saved.sides); $('sidesNum').value = state.sides; }
+  setup(); wire(); $('freqSlider').value = state.f; $('freqNumber').value = state.f.toFixed(1); setDrive(state.x, state.y);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
